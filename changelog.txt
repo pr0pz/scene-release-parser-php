@@ -1,3 +1,17 @@
+version 1.6.0 ( updated 19.12.2026 )
+- Info: I don't update this very often but it's definitely not dead
+- Chore: bumped minimal version to PHP 8.0
+- Added:
+	- Consoles: Atari, MSX, ZX Spectrum, Neo Geo, Neo Geo CD
+	- Resolutions: 3630p, 4096p
+	- New parse function that will replace the constructor method long term
+	- New resetVars function for multi parsing with same instance
+	- Test cases
+- Improved:
+	- Test cases
+	- Small code improvements for readability
+- Deprecated: $this->release var, use $this->get('release')
+
 version 1.5.2 ( updated 16.10.2025 )
 - Added:
 	- More test cases

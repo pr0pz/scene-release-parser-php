@@ -6,7 +6,7 @@ namespace ReleaseParser;
  *
  * @package ReleaseParser
  * @author Wellington Estevo
- * @version 1.5.1
+ * @version 1.6.0
  */
 
 class ReleasePatterns {
@@ -116,7 +116,7 @@ class ReleasePatterns {
 
 	// Video/Audio source patterns
 	const SOURCE = [
-		// Bigger prio for music discs, so stuff in release title doesnt get parsed as source
+		// Bigger prio for music discs, so stuff in release title doesn't get parsed as source
 		'MBluray' => 'MBLURAY',
 		'MDVDR' => 'MDVDR?',
 		'ABC' => 'ABC', // American Broadcasting Company (P2P)
@@ -224,7 +224,7 @@ class ReleasePatterns {
 		// Video formats
 		'AVC' => 'AVC',
 		'XViD' => 'XViD',
-		// Type of Divx codecs:
+		// Divx codecs:
 		// SBC (Smart bitrate control), VKI (Variable Keyframe Intervals), MM4
 		'DiVX' => [ '(?:DV)?DiVX\d*', 'VKI', 'SBC', 'MM4' ],
 		'x264' => 'x\.?264',
@@ -292,6 +292,8 @@ class ReleasePatterns {
 		'3072p' => '3072p',
 		'3160p' => '3160p',
 		'3600p' => '3600p',
+		'3630p' => '3630p',
+		'4096p' => '4096p',
 		'4320p' => '4320p',
 		'UHD' => 'UHD',
 		'Upscaled UHD' => 'UpsUHD',
@@ -344,6 +346,7 @@ class ReleasePatterns {
 	const DEVICE = [
 		'3DO' => '3DO',
 		'Analogue Pocket' => 'POCKET',
+		'Atari' => 'Atari\d*',
 		'Atari Jaguar' => 'JAG',
 		//'Bandai WonderSwan' => 'WS',
 		'Bandai WonderSwan Color' => 'WSC',
@@ -351,6 +354,8 @@ class ReleasePatterns {
 		'Commodore Amiga CD32' => 'CD32',
 		'Commodore C64' => 'C64',
 		'Commodore C264' => 'C264',
+		'Neo Geo' => 'NEOGEO',
+		'Neo Geo CD' => 'NGCD',
 		'Nintendo Entertainment System' => 'NES',
 		'Super Nintendo Entertainment System' => 'SNES',
 		'Nintendo GameBoy' => [ 'GB', 'GAMEBOY' ],
@@ -367,7 +372,7 @@ class ReleasePatterns {
 		'Playstation 4' => 'PS4',
 		'Playstation 5' => 'PS5',
 		'Playstation Portable' => 'PSP',
-		'Playstation Vita' => 'PSV',
+		'Playstation Vita' => 'PSV$',
 		'Pocket PC' => 'PPC\d*',
 		'Sega Dreamcast' => [ 'DC$', 'DREAMCAST' ],
 		'Sega Master System' => 'SMS$',
@@ -379,6 +384,8 @@ class ReleasePatterns {
 		'Microsoft Xbox' => 'xbox(?:.?dvdr?i?p?\d?|rip|full|cd|manual|pack)?',
 		'Microsoft Xbox One' => 'XBOXONE',
 		'Microsoft Xbox360' => [ 'XBOX.?360(?:.?dvd)?', 'X360' ],
+		'MSX' => 'MSX',
+		'ZX Spectrum' => 'ZXS',
 		// Higher prio (last has higher prio) for Wii + NDS, because of virtual console and release titles containing older consoles
 		'Nintendo DS' => '3?DS(?:.dsi)?',
 		'Nintendo 3DS' => '(?:vc[._](?:\w+[._])?|new|n)?3DS(?!.max|max|.max\d|max\d)(?:ware)?',
@@ -779,17 +786,4 @@ class ReleasePatterns {
 	const SOURCES_MVID = [ 'DDC', 'MBluray', 'MDVDR' ];
 	const SOURCES_TV = [ 'ATVP', 'DSR', 'EDTV', 'HDTV', 'PDTV', 'SDTV', 'UHDTV', 'ABC', 'BBC iPlayer', 'CBS', 'Comedy Central', 'DC Universe', 'Discovery Plus', 'HBO Max', 'Hulu', 'MTV Networks', 'NBC', 'TBS' ];
 
-}
-
-/**
- * Polyfill functions.
- */
-
-// PHP < 8
-if ( !function_exists( 'str_contains' ) )
-{
-	function str_contains( string $haystack, string $needle ): bool
-	{
-		return empty( $needle ) || strpos( $haystack, $needle ) !== false;
-	}
 }
