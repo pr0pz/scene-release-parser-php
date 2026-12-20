@@ -247,3 +247,17 @@ test( 'TV #17 - Multiple episodes: 01-02', function () {
 		->and( $parser->get( 'resolution' ) )->toBe( '1080p' )
 		->and( $parser->get( 'type' ) )->toBe( 'TV' );
 } );
+
+test( 'TV #18 - Numeric title without an episode number', function () {
+	$parser = new ReleaseParser( 'Show.S01.1.1080p.WEB-GRP', 'tv' );
+
+	expect( $parser->get( 'episode' ) )->toBeNull()
+		->and( $parser->get( 'title_extra' ) )->toBe( '1' );
+} );
+
+test( 'TV #19 - Language immediately before a group with brackets', function () {
+	$parser = new ReleaseParser( 'Show.S01E01.German-PiRaTeS[TGx]', 'tv' );
+
+	expect( $parser->get( 'group' ) )->toBe( 'PiRaTeS[TGx]' )
+		->and( $parser->get( 'language' ) )->toBe( [ 'de' => 'German' ] );
+} );

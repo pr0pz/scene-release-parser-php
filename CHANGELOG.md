@@ -2,6 +2,22 @@
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 1.8.1 - 2026-12-21
+
+### Changed
+
+- Simplified attribute cleanup and episode title parsing while keeping PHP 8.0 support.
+- When passing a `Stringable` object as a search value to `hasAttribute()`, cast it to a string first.
+
+### Fixed
+
+- Group names containing brackets or dots now match literally. This fixes missed language tags and prevents regex warnings and debug output.
+- Dates that fail to parse now stay `null`, preventing crashes during title extraction.
+- Dreamcast releases tagged `DC` no longer get a spurious `Directors Cut` flag.
+- Fixed deprecation notices for empty parsers and numeric TV titles without an episode number.
+- `hasAttribute()` no longer matches internal `DateTime` properties.
+- Vinyl releases now use the `Album` label in string output.
+
 ## 1.8.0 - 2026-12-20
 
 ### Added

@@ -9,7 +9,7 @@ use Exception;
  *
  * @package ReleaseParser
  * @author Wellington Estevo
- * @version 1.8.0
+ * @version 1.8.1
  */
 
 class ReleaseParser extends ReleasePatterns
@@ -90,16 +90,12 @@ class ReleaseParser extends ReleasePatterns
 	}
 
 	/**
-	 * The __toString() method allows a class to decide how it will react when it is treated like a string.
-	 *
-	 * https://www.php.net/manual/en/language.oop5.magic.php#object.tostring
-	 *
-	 * @return string $class_to_string Stringified attribute values.
+	 * Format the parsed attributes with labels specific to the release type.
 	 */
 	public function __toString(): string
 	{
 		$classToString = '';
-		$type = strtolower( $this->get( 'type' ) );
+		$type = strtolower( $this->get( 'type' ) ?? '' );
 
 		// Loop all values and put together the stringified class
 		foreach( $this->getAll() as $information => $informationValue )
@@ -112,46 +108,22 @@ class ReleaseParser extends ReleasePatterns
 			{
 				if ( $information === 'title' )
 				{
-					if ( $type === 'ebook' || $type === 'abook' )
-					{
-						$information = 'Author';
-					}
-					else if ( $type === 'music' || $type === 'musicvideo' )
-					{
-						$information = 'Artist';
-					}
-					else if ( $type === 'tv' || $type === 'anime' )
-					{
-						$information = 'Show';
-					}
-					else if ( $type === 'xxx' )
-					{
-						$information = 'Publisher';
-					}
-					else
-					{
-						$information = 'Name';
-					}
+					$information = match ( $type ) {
+						'ebook', 'abook' => 'Author',
+						'music', 'musicvideo' => 'Artist',
+						'tv', 'anime' => 'Show',
+						'xxx' => 'Publisher',
+						default => 'Name',
+					};
 				}
-				// Rename title_extra based on attributes
-				else if( $information === 'title_extra' )
+				else if ( $information === 'title_extra' )
 				{
-					if ( $this->hasAttribute( [ 'CD Single', 'Web Single', 'VLS' ], 'source' ) )
-					{
-						$information = 'Song';
-					}
-					else if ( $this->hasAttribute( [ 'CD Album', 'Vynil', 'LP' ], 'source' ) )
-					{
-						$information = 'Album';
-					}
-					else if ( $this->hasAttribute( [ 'EP', 'CD EP' ], 'source' ) )
-					{
-						$information = 'EP';
-					}
-					else
-					{
-						$information = 'Title';
-					}
+					$information = match ( true ) {
+						$this->hasAttribute( [ 'CD Single', 'Web Single', 'VLS' ], 'source' ) => 'Song',
+						$this->hasAttribute( [ 'CD Album', 'Vinyl', 'LP' ], 'source' ) => 'Album',
+						$this->hasAttribute( [ 'EP', 'CD EP' ], 'source' ) => 'EP',
+						default => 'Title',
+					};
 				}
 			}
 			else
@@ -196,11 +168,7 @@ class ReleaseParser extends ReleasePatterns
 	}
 
 	/**
-	 * This method is called by var_dump().
-	 *
-	 * https://www.php.net/manual/en/language.oop5.magic.php#object.debuginfo
-	 *
-	 * @return mixed $informations Removed vars without values.
+	 * @return array<string, string|int|DateTime|array|null> All fields, including unset values.
 	 */
 	public function __debugInfo(): array
 	{
@@ -217,24 +185,13 @@ class ReleaseParser extends ReleasePatterns
 		// Loop all languages
 		foreach ( self::LANGUAGES as $languageCodeKey => $languageName )
 		{
-			// Turn every var into an array so we can loop it
-			if ( !is_array( $languageName ) )
-				$languageName = [ $languageName ];
-
-			// Loop all sub language names
-			foreach ( $languageName as $name )
+			foreach ( (array) $languageName as $name )
 			{
 				// Insert current lang pattern
 				$regex = str_replace( '%language_pattern%', $name, $regexPattern );
 
 				// Check for language tag (exclude "grand" for formula1 rls)
 				preg_match( $regex, $this->get('release'), $matches );
-
-				// Maybe regex error
-				if ( preg_last_error() && str_contains( $regex, '?<!' ) )
-				{
-					echo $regex . PHP_EOL;
-				}
 
 				if ( !empty( $matches ) )
 					$languageCodes[] = $languageCodeKey;
@@ -373,7 +330,7 @@ class ReleaseParser extends ReleasePatterns
 			// Build date string
 			$date = $day . '.' . $month . '.' . $year;
 			// Try to create datetime object
-			$this->set( 'date', DateTime::createFromFormat( 'd.m.Y', $date ) );
+			$this->set( 'date', DateTime::createFromFormat( 'd.m.Y', $date ) ?: null );
 		}
 		catch ( Exception $e )
 		{
@@ -410,7 +367,7 @@ class ReleaseParser extends ReleasePatterns
 		$date = checkdate( $month, $day, $year )
 			? DateTime::createFromFormat( '!m-d-Y', $month . '-' . $day . '-' . $year )
 			: null;
-		$this->set( 'date', $date );
+		$this->set( 'date', $date ?: null );
 	}
 
 	private function parseYear(): void
@@ -455,14 +412,7 @@ class ReleaseParser extends ReleasePatterns
 		$flags = $this->parseAttribute( self::FLAGS, 'flags' );
 		if ( empty( $flags ) ) return;
 
-		// Always save flags as array
-		$flags = !is_array( $flags ) ? [ $flags ] : $flags;
-
-		// Edge case: Remove DC flag if DC device was parsed
-		if ( $this->get( 'device' ) === 'Sega Dreamcast' )
-			$this->removeFlag( 'Directors Cut' );
-
-		$this->set( 'flags', $flags );
+		$this->set( 'flags', (array) $flags );
 	}
 
 	private function parseGroup(): void
@@ -672,9 +622,7 @@ class ReleaseParser extends ReleasePatterns
 	}
 
 	/**
-	 * Parses Release country and strips it from title.
-	 *
-	 * @return void
+	 * Extract the country code from the end of a TV title.
 	 */
 	private function parseCountry(): void
 	{
@@ -700,6 +648,8 @@ class ReleaseParser extends ReleasePatterns
 
 	public function isType( string $type = '' ): bool
 	{
+		if ( $this->get( 'release' ) === null ) return false;
+
 		if ( $type === 'sports' )
 		{
 			foreach( self::SPORTS as $sport )
@@ -766,9 +716,7 @@ class ReleaseParser extends ReleasePatterns
 	}
 
 	/**
-	 * Guess the release type by alerady parsed attributes.
-	 *
-	 * @return string $type Guessed type.
+	 * Return an empty string if the parsed attributes do not identify a release type.
 	 */
 	private function guessTypeByParsedAttributes(): string
 	{
@@ -990,10 +938,7 @@ class ReleaseParser extends ReleasePatterns
 	}
 
 	/**
-	 * Guess the release type by section.
-	 *
-	 * @param string $section Original release section.
-	 * @return string $type Guessed/Parsed release type.
+	 * Return the first type matching the section, or an empty string if none match.
 	 */
 	private function guessTypeBySection( string $section ): string
 	{
@@ -1002,12 +947,7 @@ class ReleaseParser extends ReleasePatterns
 		// Loop all types
 		foreach ( self::TYPE as $typeParentKey => $typeValue )
 		{
-			// Transform every var to array, so we can loop
-			if ( !is_array( $typeValue ) )
-				$typeValue = [ $typeValue ];
-
-			// Loop all type patterns
-			foreach ( $typeValue as $value )
+			foreach ( (array) $typeValue as $value )
 			{
 				preg_match( '/' . $value . '/ix', $section, $matches );
 				if ( !empty( $matches ) ) return $typeParentKey;
@@ -1015,6 +955,19 @@ class ReleaseParser extends ReleasePatterns
 		}
 
 		return '';
+	}
+
+	private function parseEpisodeTitle( string $release, string $type ): string
+	{
+		$attributes = $type === 'anime'
+			? [ 'flags', 'format', 'language', 'resolution', 'source', 'year' ]
+			: [ 'audio', 'flags', 'format', 'language', 'resolution', 'source' ];
+
+		$release = $this->cleanup( $release, $attributes );
+		preg_match( self::REGEX_TITLE_TV_EPISODE, $release, $matches );
+
+		$title = $matches[1] ?? '';
+		return $type !== 'anime' && $title === '.' ? '' : $title;
 	}
 
 	private function parseTitle(): void
@@ -1184,19 +1137,9 @@ class ReleaseParser extends ReleasePatterns
 				{
 					$title = $matches[1];
 
-					// Build pattern and try to get episode title
-					// So search and replace needed data to match properly.
 					$regexPattern = self::REGEX_TITLE_TV_EPISODE;
 					$regexUsed .= ' + REGEX_TITLE_TV_EPISODE';
-
-					// Search and replace pattern in regex pattern for better matching
-					//$regexPattern = $this->cleanupPattern( $this->get('release'), $regexPattern, [ 'flags', 'format', 'language', 'resolution', 'source' ] );
-					$releaseNameCleaned = $this->cleanup( $releaseNameCleaned, [ 'audio', 'flags', 'format', 'language', 'resolution', 'source' ] );
-
-					// Match episode title
-					preg_match( $regexPattern, $releaseNameCleaned, $matches );
-
-					$titleExtra = !empty( $matches[1] ) && $matches[1] !== '.' ? $matches[1] : '';
+					$titleExtra = $this->parseEpisodeTitle( $releaseNameCleaned, $type );
 
 					// If multiple episodes (1-2) episodes get wrongfully parse as title, so remove it
 					// The regex is 'too' ungreedy.
@@ -1206,6 +1149,7 @@ class ReleaseParser extends ReleasePatterns
 					{
 						if (
 							strlen( $titleExtra ) <= 3 &&
+							$this->has( 'episode' ) &&
 							str_contains( $this->get( 'episode' ), (int) $titleExtra )
 						)
 						{
@@ -1256,18 +1200,9 @@ class ReleaseParser extends ReleasePatterns
 				{
 					$title = $matches[1];
 
-					// Build pattern and try to get episode title
-					// So search and replace needed data to match properly.
 					$regexPattern = self::REGEX_TITLE_TV_EPISODE;
 					$regexUsed .= ' + REGEX_TITLE_TV_EPISODE';
-
-					// Search and replace pattern in regex pattern for better matching
-					$releaseNameCleaned = $this->cleanup( $releaseNameCleaned, [ 'flags', 'format', 'language', 'resolution', 'source', 'year' ] );
-
-					// Match episode title
-					preg_match( $regexPattern, $releaseNameCleaned, $matches );
-
-					$titleExtra = !empty( $matches[1] ) ? $matches[1] : '';
+					$titleExtra = $this->parseEpisodeTitle( $releaseNameCleaned, $type );
 
 					break;
 				}
@@ -1293,19 +1228,9 @@ class ReleaseParser extends ReleasePatterns
 					{
 						$title = $matches[1];
 
-						// Build pattern and try to get episode title
-						// So search and replace needed data to match properly.
 						$regexPattern = self::REGEX_TITLE_TV_EPISODE;
 						$regexUsed .= ' + REGEX_TITLE_TV_EPISODE';
-
-						// Search and replace pattern in regex pattern for better matching
-						//$regexPattern = $this->cleanupPattern( $this->get('release'), $regexPattern, [ 'flags', 'format', 'language', 'resolution', 'source' ] );
-						$releaseNameCleaned = $this->cleanup( $releaseNameCleaned, [ 'audio', 'flags', 'format', 'language', 'resolution', 'source' ] );
-
-						// Match episode title
-						preg_match( $regexPattern, $releaseNameCleaned, $matches );
-
-						$titleExtra = !empty( $matches[1] ) && $matches[1] !== '.' ? $matches[1] : '';
+						$titleExtra = $this->parseEpisodeTitle( $releaseNameCleaned, $type );
 
 						break;
 					}
@@ -1507,11 +1432,10 @@ class ReleaseParser extends ReleasePatterns
 	}
 
 	/**
-	 * Parse simple attribute.
+	 * Find matching attribute keys in pattern order.
 	 *
-	 * @param array  $attribute Attribute to parse.
-	 * @param string $type
-	 * @return string|array|null $attribute_keys Found attribute value (string or array).
+	 * @param array<string, string|string[]> $attribute Patterns grouped by attribute key.
+	 * @return string|string[]|null A single key, multiple keys, or null if none match.
 	 */
 	private function parseAttribute( array $attribute, string $type = '' ): string|array|null
 	{
@@ -1539,12 +1463,7 @@ class ReleaseParser extends ReleasePatterns
 				$attrPattern = $this->cleanupPattern( $this->get('release'), $attrPattern, [ 'format', 'group', 'language', 'year', 'audio' ] );
 			}*/
 
-			// Transform all attribute values to array (simpler, so we just loop everything)
-			if ( ! is_array( $attrPattern ) )
-				$attrPattern = [ $attrPattern ];
-
-			// Loop attribute values
-			foreach ( $attrPattern as $pattern )
+			foreach ( (array) $attrPattern as $pattern )
 			{
 				// Regex flag = case Insensitive
 				$flags = 'ix';
@@ -1645,40 +1564,21 @@ class ReleaseParser extends ReleasePatterns
 	}
 
 	/**
-	 * Check if rls has specified attribute value.
+	 * Check whether any supplied value matches the named attribute, ignoring case.
 	 *
-	 * @param mixed  $values        Attribute values to check for (array or string)
-	 * @param string $attributeName Name of attribute to look for (all array keys of the $data variable are possible)
-	 * @return boolean If attribute values were found
+	 * @param string|int|string[]|int[] $values A single value or a list of alternatives.
 	 */
 	public function hasAttribute( mixed $values, string $attributeName ): bool
 	{
-		// Get attribute value
 		$attribute = $this->get( $attributeName );
+		if ( $attribute === null || $attribute instanceof DateTime ) return false;
 
-		// Check if attribute is set
-		if ( isset( $attribute ) )
+		foreach ( (array) $values as $value )
 		{
-			// Transform var into array for loop
-			if ( !is_array( $values ) )
-				$values = [ $values ];
-
-			// Loop all values to check for
-			foreach ( $values as $value )
+			foreach( (array) $attribute as $attr_value )
 			{
-				// If values were saved as array, check if in array
-				if ( is_array( $attribute ) )
-				{
-					foreach( $attribute as $attr_value )
-					{
-						if ( strtolower( $value ) === strtolower( $attr_value ) ) return true;
-					}
-				}
-				// If not, just check if the value is equal
-				else
-				{
-					if ( strtolower( $value ) === strtolower( $attribute ) ) return true;
-				}
+				if ( strtolower( $value ) === strtolower( $attr_value ) )
+					return true;
 			}
 		}
 
@@ -1686,24 +1586,34 @@ class ReleaseParser extends ReleasePatterns
 	}
 
 	/**
-	 * Cleanup release name from given attribute.
-	 * Mostly needed for better title matching in some cases.
-	 *
-	 * @param string $releaseName Original release name.
-	 * @param        $informations
-	 * @return string $release_name_cleaned Cleaned up release name.
+	 * @param array<string, string|string[]> $patterns
+	 * @param string|string[] $values Attribute keys to look up.
+	 * @return array<int, string|string[]> Matching patterns in the requested order.
 	 */
-	private function cleanup( string $releaseName, mixed $informations ): string
+	private function getAttributePatterns( array $patterns, string|array $values ): array
+	{
+		$attributes = [];
+		foreach ( (array) $values as $value )
+		{
+			// Dynamic bookware sources may have no matching pattern.
+			if ( !empty( $patterns[ $value ] ) )
+				$attributes[] = $patterns[ $value ];
+		}
+
+		return $attributes;
+	}
+
+	/**
+	 * Remove selected attributes before matching the release name.
+	 *
+	 * @param string|string[] $informations Attribute names to remove.
+	 */
+	private function cleanup( string $releaseName, string|array $informations ): string
 	{
 		// Just return if no information name was passed.
 		if ( empty( $informations ) || empty( $releaseName ) ) return $releaseName;
 
-		// Transform var into array for loop
-		if ( !is_array( $informations ) )
-			$informations = [ $informations ];
-
-		// Loop all attribute values to be cleaned up
-		foreach ( $informations as $information )
+		foreach ( (array) $informations as $information )
 		{
 			// Get information value
 			$informationValue = $this->get( $information );
@@ -1722,23 +1632,12 @@ class ReleaseParser extends ReleasePatterns
 			switch ( $information )
 			{
 				case 'audio':
-					// Check if we need to loop array
-					if ( is_array( $informationValue ) )
-					{
-						foreach ( $informationValue as $audio )
-						{
-							$attributes[] = self::AUDIO[ $audio ];
-						}
-					}
-					else
-					{
-						$attributes[] = self::AUDIO[ $informationValue ];
-					}
+					$attributes = $this->getAttributePatterns( self::AUDIO, $informationValue );
 					break;
 
 				case 'date':
 					// Preserve the artist separator and turn "-date_venue" into "_-_venue".
-					$releaseName = preg_replace_callback( '/[._-]' . self::REGEX_DATE . '[._-]/', static function ( $match ) {
+					$releaseName = preg_replace_callback( '/[._-]' . self::REGEX_DATE . '[._-]/', static function ( array $match ): string {
 						$separator = $match[0][0];
 						return $separator === '-' && str_ends_with( $match[0], '_' ) ? '_-_' : $separator;
 					}, $releaseName, 1 );
@@ -1764,18 +1663,7 @@ class ReleaseParser extends ReleasePatterns
 					break;
 
 				case 'format':
-					// Check if we need to loop array
-					if ( is_array( $informationValue ) )
-					{
-						foreach ( $informationValue as $format )
-						{
-							$attributes[] = self::FORMAT[ $format ];
-						}
-					}
-					else
-					{
-						$attributes[] = self::FORMAT[ $informationValue ];
-					}
+					$attributes = $this->getAttributePatterns( self::FORMAT, $informationValue );
 					break;
 
 				case 'episode':
@@ -1815,18 +1703,7 @@ class ReleaseParser extends ReleasePatterns
 					break;
 
 				case 'os':
-					// Some old releases have "for x" before the OS
-					if ( is_array( $informationValue ) )
-					{
-						foreach( $informationValue as $value )
-						{
-							$attributes[] = self::OS[ $value ];
-						}
-					}
-					else
-					{
-						$attributes[] = self::OS[ $informationValue ];
-					}
+					$attributes = $this->getAttributePatterns( self::OS, $informationValue );
 					break;
 
 				case 'resolution':
@@ -1834,21 +1711,7 @@ class ReleaseParser extends ReleasePatterns
 					break;
 
 				case 'source':
-					// Needed for bookware source which is dynamic
-					if ( is_array( $informationValue ) )
-					{
-						foreach( $informationValue as $value )
-						{
-							if ( !empty( self::SOURCE[ $value ] ) )
-							{
-								$attributes[] = self::SOURCE[ $value ];
-							}
-						}
-					}
-					else if ( !empty( self::SOURCE[ $informationValue ] ) )
-					{
-						$attributes[] = self::SOURCE[ $informationValue ];
-					}
+					$attributes = $this->getAttributePatterns( self::SOURCE, $informationValue );
 					break;
 
 				case 'version':
@@ -1873,9 +1736,7 @@ class ReleaseParser extends ReleasePatterns
 
 			foreach ( $attributes as $attribute )
 			{
-				// Transform all values to array
-				$attribute = !is_array( $attribute ) ? [ $attribute ] : $attribute;
-				foreach ( $attribute as $value )
+				foreach ( (array) $attribute as $value )
 				{
 					// Exception for OS
 					if ( $information === 'os' )
@@ -1904,14 +1765,11 @@ class ReleaseParser extends ReleasePatterns
 	}
 
 	/**
-	 * Replace %attribute% in regex pattern with attribute pattern.
+	 * Replace %attribute% placeholders with patterns for the parsed values.
 	 *
-	 * @param string $releaseName  Original release name.
-	 * @param string $regexPattern The pattern to check.
-	 * @param mixed  $informations The information value to check for (string or array)
-	 * @return string $regex_pattern Edited pattern
+	 * @param string[] $informations Attribute names to substitute.
 	 */
-	private function cleanupPattern( string $releaseName, string $regexPattern, mixed $informations ): string
+	private function cleanupPattern( string $releaseName, string $regexPattern, array $informations ): string
 	{
 		// Just return if no information name was passed.
 		if (
@@ -1920,11 +1778,6 @@ class ReleaseParser extends ReleasePatterns
 			empty( $regexPattern )
 		) return $regexPattern;
 
-		// Transform to array
-		if ( !is_array( $informations ) )
-			$informations = [ $informations ];
-
-		// Loop all information that need a replacement
 		foreach ( $informations as $information )
 		{
 			// Get information value
@@ -1945,33 +1798,11 @@ class ReleaseParser extends ReleasePatterns
 			switch( $information )
 			{
 				case 'audio':
-					// Check if we need to loop array
-					if ( is_array( $informationValue ) )
-					{
-						foreach ( $informationValue as $audio )
-						{
-							$attributes[] = self::AUDIO[ $audio ];
-						}
-					}
-					else
-					{
-						$attributes[] = self::AUDIO[ $informationValue ];
-					}
+					$attributes = $this->getAttributePatterns( self::AUDIO, $informationValue );
 					break;
 
 				case 'device':
-					// Check if we need to loop array
-					if ( is_array( $informationValue ) )
-					{
-						foreach ( $informationValue as $device )
-						{
-							$attributes[] = self::DEVICE[ $device ];
-						}
-					}
-					else
-					{
-						$attributes[] = self::DEVICE[ $informationValue ];
-					}
+					$attributes = $this->getAttributePatterns( self::DEVICE, $informationValue );
 					break;
 
 				case 'disc':
@@ -1989,21 +1820,13 @@ class ReleaseParser extends ReleasePatterns
 					break;
 
 				case 'format':
-					// Check if we need to loop array
-					if ( is_array( $informationValue ) )
-					{
-						foreach ( $informationValue as $format )
-						{
-							$attributes[] = self::FORMAT[ $format ];
-						}
-					}
-					else
-					{
-						$attributes[] = self::FORMAT[ $informationValue ];
-					}
+					$attributes = $this->getAttributePatterns( self::FORMAT, $informationValue );
 					break;
 
 				case 'group':
+					$attributes[] = preg_quote( $informationValue, '/' );
+					break;
+
 				case 'year':
 					$attributes[] = $informationValue;
 					break;
@@ -2015,18 +1838,7 @@ class ReleaseParser extends ReleasePatterns
 					break;
 
 				case 'os':
-					// Some old releases have "for x" before the OS
-					if ( is_array( $informationValue ) )
-					{
-						foreach( $informationValue as $value )
-						{
-							$attributes[] = self::OS[ $value ];
-						}
-					}
-					else
-					{
-						$attributes[] = self::OS[ $informationValue ];
-					}
+					$attributes = $this->getAttributePatterns( self::OS, $informationValue );
 					break;
 
 				case 'resolution':
@@ -2048,21 +1860,7 @@ class ReleaseParser extends ReleasePatterns
 					break;
 
 				case 'source':
-					// Needed for bookware source which is dynamic
-					if ( is_array( $informationValue ) )
-					{
-						foreach( $informationValue as $value )
-						{
-							if ( !empty( self::SOURCE[ $value ] ) )
-							{
-								$attributes[] = self::SOURCE[ $value ];
-							}
-						}
-					}
-					else if ( !empty( self::SOURCE[ $informationValue ] ) )
-					{
-						$attributes[] = self::SOURCE[ $informationValue ];
-					}
+					$attributes = $this->getAttributePatterns( self::SOURCE, $informationValue );
 					break;
 			}
 
@@ -2072,8 +1870,7 @@ class ReleaseParser extends ReleasePatterns
 			$values = '';
 			foreach ( $attributes as $attribute )
 			{
-				$attribute = !is_array( $attribute ) ? [ $attribute ] : $attribute;
-				foreach ( $attribute as $value )
+				foreach ( (array) $attribute as $value )
 				{
 					// Exception for OS
 					if ( $information === 'os' )
@@ -2099,9 +1896,7 @@ class ReleaseParser extends ReleasePatterns
 	}
 
 	/**
-	 * Remove unneeded attributes that were falsely parsed.
-	 *
-	 * @return void
+	 * Resolve conflicting attributes after the release type and title are known.
 	 */
 	private function cleanupAttributes(): void
 	{
@@ -2179,6 +1974,10 @@ class ReleaseParser extends ReleasePatterns
 
 		if ( $type !== 'app' && $type !== 'game' )
 			$this->removeFlag( 'TRAiNER' );
+
+		// Keep the DC flag until title parsing has stripped the abbreviation.
+		if ( $this->get( 'device' ) === 'Sega Dreamcast' )
+			$this->removeFlag( 'Directors Cut' );
 	}
 
 	private function removeFlag( string $flagName ): void
@@ -2194,8 +1993,6 @@ class ReleaseParser extends ReleasePatterns
 
 	private function sanitize( string $text ): string
 	{
-		if ( !isset( $text ) ) return $text;
-
 		// Trim '-' at the end of the string
 		$text = trim( $text, '-' );
 		// Replace every separator char with whitespaces
@@ -2275,7 +2072,7 @@ class ReleaseParser extends ReleasePatterns
 		return $this->data;
 	}
 
-	private function set( string $name, mixed $value ): void
+	private function set( string $name, string|int|DateTime|array|null $value ): void
 	{
 		// Check if array key alerady exists, so we don't create a new one
 		if ( !array_key_exists( $name, $this->data ) ) return;

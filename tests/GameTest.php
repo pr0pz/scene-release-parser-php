@@ -45,3 +45,12 @@ test( 'Game #4', function () {
 		->and( $parser->get( 'device' ) )->toBe( 'Nintendo WII' )
 		->and( $parser->get( 'type' ) )->toBe( 'Game' );
 } );
+
+test( 'Game #5 - Dreamcast abbreviation DC', function () {
+	$parser = new ReleaseParser( 'Sonic.Adventure.DC-GRP', 'games' );
+
+	expect( $parser->get( 'title' ) )->toBe( 'Sonic Adventure' )
+		->and( $parser->get( 'flags' ) )->toBeNull()
+		->and( $parser->get( 'device' ) )->toBe( 'Sega Dreamcast' )
+		->and( $parser->get( 'type' ) )->toBe( 'Game' );
+} );

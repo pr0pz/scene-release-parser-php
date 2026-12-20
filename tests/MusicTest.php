@@ -552,3 +552,11 @@ test( 'Music #63 - Deluxe edition followed by a reissue flag', function () {
 	expect( $parser->get( 'flags' ) )->toBe( [ 'Deluxe Edition', 'Reissue' ] )
 		->and( $parser->get( 'title_extra' ) )->toBe( 'Think Fast The Orientation' );
 } );
+
+test( 'Music #64 - Four-digit day leaves the date unset', function () {
+	$parser = new ReleaseParser( 'Artist-Title-0001-01-2020-GRP' );
+
+	expect( $parser->get( 'date' ) )->toBeNull()
+		->and( $parser->get( 'year' ) )->toBe( 2020 )
+		->and( $parser->get( 'type' ) )->toBe( 'Music' );
+} );
