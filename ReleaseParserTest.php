@@ -9,7 +9,7 @@ require_once __DIR__ . '/ReleaseParser.php';
  *
  * @package ReleaseParser
  * @author Wellington Estevo
- * @version 1.6.1
+ * @version 1.6.2
  */
 
 global $r;
@@ -271,6 +271,14 @@ $tests = [
 			'section' => 'PRE'
 		],
 		'result' => 'Title: Pay the Ghost / Group: PiRaTeS[TGx] / Year: 2015 / Source: Hulu / Resolution: 1080p / Audio: Dolby Digital Plus, 5.1 / Type: Movie'
+	],
+	[
+		'title' => 'Movies #16 - Hyphenated movie title mistaken for a music video (issue #13)',
+		'data' => [
+			'release' => 'Spider-Man.3.2007.1080p.BluRay.DDP.5.1.x264-GROUP',
+			'section' => 'PRE'
+		],
+		'result' => 'Title: Spider-Man 3 / Group: GROUP / Year: 2007 / Source: Bluray / Format: x264 / Resolution: 1080p / Audio: Dolby Digital Plus, 5.1 / Type: Movie'
 	],
 
 	// TV

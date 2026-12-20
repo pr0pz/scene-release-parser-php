@@ -2,6 +2,17 @@
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 1.6.2 - 2026-12-20
+
+### Fixed
+
+- Fixed an issue where movies with hyphenated titles were incorrectly detected as music videos
+  ([#13](https://github.com/pr0pz/scene-release-parser-php/issues/13)).
+
+### Added
+
+- Added a test case.
+
 ## 1.6.1 - 2026-12-20
 
 ### Fixed

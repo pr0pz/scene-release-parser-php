@@ -11,7 +11,7 @@ require_once __DIR__ . '/ReleasePatterns.php';
  *
  * @package ReleaseParser
  * @author Wellington Estevo
- * @version 1.6.1
+ * @version 1.6.2
  */
 
 class ReleaseParser extends ReleasePatterns
@@ -676,7 +676,11 @@ class ReleaseParser extends ReleasePatterns
 		}
 		else if ( $type === 'music' )
 		{
-			if ( preg_match( '/^[\w()]+-+[\w().]+-+[\w()-]+$/ix', $this->get('release') ) )
+			// A hyphenated movie title can look like an artist and track before .YEAR.metadata-GROUP.
+			if (
+				preg_match( '/^[\w()]+-+[\w().]+-+[\w()-]+$/ix', $this->get('release') ) &&
+				!preg_match( '/\.' . self::REGEX_YEAR_SIMPLE . '\.[^-]+-\w+$/i', $this->get('release') )
+			)
 				return true;
 
 			if ( preg_match( '/^VA-/ix', $this->get('release') ) )
