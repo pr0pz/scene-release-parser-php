@@ -11,7 +11,7 @@ require_once __DIR__ . '/ReleasePatterns.php';
  *
  * @package ReleaseParser
  * @author Wellington Estevo
- * @version 1.6.0
+ * @version 1.6.1
  */
 
 class ReleaseParser extends ReleasePatterns
@@ -362,6 +362,8 @@ class ReleaseParser extends ReleasePatterns
 				}
 			}
 		}
+
+		if ( !checkdate( $month, $day, $year ) ) return;
 
 		try
 		{
@@ -1668,7 +1670,6 @@ class ReleaseParser extends ReleasePatterns
 					break;
 
 				case 'device':
-					var_dump( $informationValue);
 					$attributes[] = self::DEVICE[ $informationValue ];
 					break;
 
@@ -2069,8 +2070,8 @@ class ReleaseParser extends ReleasePatterns
 		else if ( $type === 'music' )
 		{
 			// Remove episode and season from music release, falsely parsed
-			if ( !empty( $this->get( 'episode' ) ) ) $this->set( 'episode', null );
-			if ( !empty( $this->get( 'season' ) ) ) $this->set( 'season', null );
+			if ( $this->get( 'episode' ) !== null ) $this->set( 'episode', null );
+			if ( $this->get( 'season' ) !== null ) $this->set( 'season', null );
 		}
 		// Remove flags from bookware, parsed stuff always part of title
 		else if ( $type === 'bookware' )

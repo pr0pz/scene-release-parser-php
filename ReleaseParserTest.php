@@ -9,7 +9,7 @@ require_once __DIR__ . '/ReleaseParser.php';
  *
  * @package ReleaseParser
  * @author Wellington Estevo
- * @version 1.6.0
+ * @version 1.6.1
  */
 
 global $r;
@@ -625,6 +625,14 @@ $tests = [
 		],
 		'result' => 'Artist: Your Pal Bill / Title: Plight Of The Living Dead / Group: SDRL / Year: 2017 / Source: WEB / Type: Music'
 	],
+	[
+		'title' => 'Music #15 - Multiple years in rls name',
+		'data' => [
+			'release' => 'Sub_Dub-EPs_-_Original_Masters_1993-95-2001-CHR',
+			'section' => 'mp3'
+		],
+		'result' => 'Artist: Sub Dub / Title: EPs - Original Masters 1993-95 / Group: CHR / Year: 2001 / Type: Music'
+	],
 
 	// EBook
 	[
@@ -885,8 +893,8 @@ function release_parser_test_single(): void
 {
 	global $r;
 	echo PHP_EOL . 'Starting ReleaseParser Single test ...' . PHP_EOL . PHP_EOL;
-	$release_name = 'IDW.-.Machete.No.0.2010.Hybrid.Comic.eBook-BitBook';
-	$release_section = 'Ebook';
+	$release_name = 'Sub_Dub-EPs_-_Original_Masters_1993-95-2001-CHR';
+	$release_section = 'MP3';
 	$r->parse( $release_name, $release_section );
 
 	// Check if expectation matches parsed.
