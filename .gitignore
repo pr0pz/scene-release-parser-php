@@ -1,3 +1,6 @@
+# Composer
+/vendor/
+
 # misc
 releases.txt
 .idea/

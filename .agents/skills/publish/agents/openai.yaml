@@ -1,0 +1,4 @@
+interface:
+  display_name: "Publish Scene Release Parser"
+  short_description: "Run tests, update the version and publish a GitHub release"
+  default_prompt: "Use $publish to test and publish the next version of propz/release-parser."

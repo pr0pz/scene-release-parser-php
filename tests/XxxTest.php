@@ -1,0 +1,44 @@
+<?php
+
+use ReleaseParser\ReleaseParser;
+
+test( 'XXX #1 - Website/Publisher + Date + Title', function () {
+	$parser = new ReleaseParser( 'NaughtyAmerica.com_17.10.12.Sloan.Harper.Sean.Lawless.Dirty.Wives.Club.XXX.IMAGESET-FuGLi', 'imgset' );
+
+	expect( $parser->get( 'title' ) )->toBe( 'NaughtyAmerica.com' )
+		->and( $parser->get( 'title_extra' ) )->toBe( 'Sloan Harper Sean Lawless Dirty Wives Club' )
+		->and( $parser->get( 'group' ) )->toBe( 'FuGLi' )
+		->and( $parser->get( 'year' ) )->toBe( '2017' )
+		->and( $parser->get( 'date' ) )->toBeInstanceOf( DateTime::class )
+		->and( $parser->get( 'date' )->format( 'd.m.Y' ) )->toBe( '12.10.2017' )
+		->and( $parser->get( 'flags' ) )->toBe( [ 'Imageset', 'XXX' ] )
+		->and( $parser->get( 'type' ) )->toBe( 'XXX' );
+} );
+
+test( 'XXX #2 - XXX with episode and special flags', function () {
+	$parser = new ReleaseParser( 'Lustery.E727.Leo.And.Madly.A.Happy.Ending.For.Him.XXX.VERTICAL.HRp.MP4-WRB', 'XXX' );
+
+	expect( $parser->get( 'title' ) )->toBe( 'Lustery' )
+		->and( $parser->get( 'title_extra' ) )->toBe( 'Leo And Madly A Happy Ending For Him' )
+		->and( $parser->get( 'group' ) )->toBe( 'WRB' )
+		->and( $parser->get( 'episode' ) )->toBe( 727 )
+		->and( $parser->get( 'flags' ) )->toBe( [ 'HR', 'Vertical', 'XXX' ] )
+		->and( $parser->get( 'format' ) )->toBe( 'MP4' )
+		->and( $parser->get( 'type' ) )->toBe( 'XXX' );
+} );
+
+test( 'XXX #3 - Falsely parsing Ost as musicvideo', function () {
+	$parser = new ReleaseParser( 'ClubSweethearts.24.12.25.Amelia.Ost.Sunny.May.And.Kitty.Doll88.Hardcore.XXX.2160p.MP4-VSEX', 'XXX-HD' );
+
+	expect( $parser->get( 'title' ) )->toBe( 'ClubSweethearts' )
+		->and( $parser->get( 'title_extra' ) )->toBe( 'Amelia Ost Sunny May And Kitty Doll88 Hardcore' )
+		->and( $parser->get( 'group' ) )->toBe( 'VSEX' )
+		->and( $parser->get( 'year' ) )->toBe( '2024' )
+		->and( $parser->get( 'date' ) )->toBeInstanceOf( DateTime::class )
+		->and( $parser->get( 'date' )->format( 'd.m.Y' ) )->toBe( '25.12.2024' )
+		->and( $parser->get( 'flags' ) )->toBe( [ 'XXX' ] )
+		->and( $parser->get( 'source' ) )->toBeNull()
+		->and( $parser->get( 'format' ) )->toBe( 'MP4' )
+		->and( $parser->get( 'resolution' ) )->toBe( '2160p' )
+		->and( $parser->get( 'type' ) )->toBe( 'XXX' );
+} );

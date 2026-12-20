@@ -2,6 +2,19 @@
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 1.7.0 - 2026-12-20
+
+### Changed
+
+- Moved both parser classes to `src/` and switched to PSR-4 autoloading. Composer users can keep using `ReleaseParser\ReleaseParser` with PHP 8.0 or later.
+- If you previously included `ReleaseParser.php` directly, load Composer's `vendor/autoload.php` instead. For manual installations, require `src/ReleasePatterns.php` before `src/ReleaseParser.php`.
+- Migrated all 99 test cases to Pest 5 and split them into 12 categories. Tests now check individual fields. Running the test suite requires PHP 8.4 or later.
+
+### Added
+
+- Added `tests/debug.php` to inspect a single release or a list of releases from `tests/releases.txt`.
+- Added project instructions and a `$publish` skill for preparing and publishing GitHub releases.
+
 ## 1.6.2 - 2026-12-20
 
 ### Fixed

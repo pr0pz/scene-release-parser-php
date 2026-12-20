@@ -4,14 +4,12 @@ namespace ReleaseParser;
 use DateTime;
 use Exception;
 
-require_once __DIR__ . '/ReleasePatterns.php';
-
 /**
  * ReleaseParser - A library for parsing scene release names.
  *
  * @package ReleaseParser
  * @author Wellington Estevo
- * @version 1.6.2
+ * @version 1.7.0
  */
 
 class ReleaseParser extends ReleasePatterns

@@ -32,7 +32,7 @@ $ composer require propz/release-parser
 
 › Include the composer autoloader file into your project:\
 ```php
-require_once __DIR__ . '/vendor/autoload.php'
+require_once __DIR__ . '/vendor/autoload.php';
 ```
 › Create a new ReleaseParser Class and pass the release name and (optionally) the release section (for better type parsing) as parameters;\
 › You can use the get() function to retrieve an array with all values or just target a specific value with get('name')
@@ -42,7 +42,7 @@ __Example:__
 ```php
 <?php
 // Include main composer autoloader file ...
-require_once __DIR__ . '/vendor/autoload.php'
+require_once __DIR__ . '/vendor/autoload.php';
 
 // Create class
 $release = new \ReleaseParser\ReleaseParser( '24.S02E02.9.00.Uhr.bis.10.00.Uhr.German.DL.TV.Dubbed.DVDRip.SVCD.READ.NFO-c0nFuSed', 'tv' );
