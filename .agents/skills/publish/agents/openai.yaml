@@ -1,4 +1,4 @@
 interface:
   display_name: "Publish Scene Release Parser"
-  short_description: "Run tests, update the version and publish a GitHub release"
-  default_prompt: "Use $publish to test and publish the next version of propz/release-parser."
+  short_description: "Preview the release commit and publish after approval"
+  default_prompt: "Use $publish to prepare the next propz/release-parser release. Show me the full commit message and wait for my approval before committing and publishing."

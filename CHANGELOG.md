@@ -2,6 +2,19 @@
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 1.8.0 - 2026-12-20
+
+### Added
+
+- Added support for the French language code `FR` and for `Deluxe Edition` and `Special Edition` alongside flags such as `OST` and `Reissue`.
+- Added a read-only code review skill and a commit approval step to the release workflow.
+
+### Fixed
+
+- Improved the split between hyphenated artist names and music titles. Numeric titles such as `3-2-1` now stay intact, and trailing catalogue numbers are excluded.
+- Short concert dates now use the release year to resolve ambiguity. The parser stores the date in `date` and keeps the venue in the title. Dates in descriptive parentheses stay in the title.
+- Improved CD and web single detection and preserved the `Promo` flag when combined with a source.
+
 ## 1.7.0 - 2026-12-20
 
 ### Changed

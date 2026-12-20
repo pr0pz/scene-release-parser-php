@@ -9,7 +9,7 @@ use Exception;
  *
  * @package ReleaseParser
  * @author Wellington Estevo
- * @version 1.7.0
+ * @version 1.8.0
  */
 
 class ReleaseParser extends ReleasePatterns
@@ -71,6 +71,12 @@ class ReleaseParser extends ReleasePatterns
 		$this->parseLanguage();			// Language (2nd time)
 
 		$this->parseType( $section );
+		if ( $this->get( 'type' ) === 'Music' )
+		{
+			$this->parseMusicDate();
+			$this->cleanupMusicAudio();
+		}
+
 		$this->parseTitle();			// Title and extra title
 		$this->parseCountry();			// Parses Release country
 		$this->cleanupAttributes();		// Clean up unneeded and falsely parsed attributes
@@ -260,9 +266,8 @@ class ReleaseParser extends ReleasePatterns
 		if ( !empty( $matches ) )
 		{
 			// Formats: 21.09.16 (default) / 16.09.2021 / 2021.09.16 / 09.16.2021
-			$year = (int) $matches[1];
-			$month = (int) $matches[2];
-			$day = (int) $matches[3];
+			// Preserve leading zeroes until we know which component is the year.
+			[, $year, $month, $day] = $matches;
 
 			// On older Mvid releases the format is year last.
 			if ( preg_match( self::REGEX_DATE_MUSIC, $this->get('release') ) )
@@ -273,7 +278,7 @@ class ReleaseParser extends ReleasePatterns
 			}
 
 			// 4 digits day (= year) would change the vars.
-			if ( strlen( (string) $day ) == 4 )
+			if ( strlen( $day ) == 4 )
 			{
 				$temp = $year;
 				$year = $day;
@@ -292,7 +297,7 @@ class ReleaseParser extends ReleasePatterns
 
 			// 2 digits year has to be converted to 4 digits year
 			// https://www.php.net/manual/en/datetime.createfromformat.php (y)
-			if ( strlen( (string) $year ) == 2 )
+			if ( strlen( $year ) == 2 )
 			{
 				$yearNew = 0;
 				try
@@ -375,6 +380,37 @@ class ReleaseParser extends ReleasePatterns
 			// No error handling if it doesn't work.
 			trigger_error( 'Datetime Error (Date): ' . $date . ' / rls: ' . $this->get('release') );
 		}
+	}
+
+	// A later release year can disambiguate a short concert date, including 00.
+	private function parseMusicDate(): void
+	{
+		$year = $this->get( 'year' );
+		$release = $this->get( 'release' );
+		if ( !is_int( $year ) || preg_match( self::REGEX_DATE_MUSIC, $release ) ) return;
+
+		if ( !preg_match( '/[._-]' . self::REGEX_DATE . '(?=[._-](?:.*-)?' . $year . '-)/', $release, $matches ) ) return;
+
+		[, $first, $second, $third] = $matches;
+		if ( strlen( $first ) !== 2 || strlen( $third ) !== 2 ) return;
+
+		$shortYear = substr( (string) $year, -2 );
+		if ( $third === $shortYear )
+		{
+			// Prefer MM-DD-YY for ambiguous concert dates.
+			[ $month, $day ] = $first > 12 ? [ $second, $first ] : [ $first, $second ];
+		}
+		else if ( $first === $shortYear )
+		{
+			[ $month, $day ] = [ $second, $third ];
+		}
+		else return;
+
+		// An invalid concert date must also clear any earlier year-first guess.
+		$date = checkdate( $month, $day, $year )
+			? DateTime::createFromFormat( '!m-d-Y', $month . '-' . $day . '-' . $year )
+			: null;
+		$this->set( 'date', $date );
 	}
 
 	private function parseYear(): void
@@ -533,6 +569,20 @@ class ReleaseParser extends ReleasePatterns
 
 		$audio = $this->parseAttribute( self::AUDIO );
 		if ( !empty( $audio ) ) $this->set( 'audio', $audio );
+	}
+
+	// A numeric track title such as 3-2-1 can mimic an audio channel layout.
+	private function cleanupMusicAudio(): void
+	{
+		$audio = $this->get( 'audio' );
+		if (
+			is_string( $audio ) &&
+			preg_match( '/-\d+-(\d)-(\d)-/', $this->get( 'release' ), $channels ) &&
+			$audio === $channels[1] . '.' . $channels[2]
+		)
+		{
+			$this->set( 'audio', null );
+		}
 	}
 
 	// Operating system.
@@ -1003,11 +1053,12 @@ class ReleaseParser extends ReleasePatterns
 				// Search and replace pattern in regex pattern for better matching
 				$regexPattern = $this->cleanupPattern( $this->get('release'), $regexPattern, [ 'audio', 'flags', 'format', 'group', 'language', 'source' ] );
 
-				// Special check for date:
-				// If date is inside brackets with more words, it's part of the title.
-				// If not, then we should consider and replace the regex date patterns inside the main regex pattern.
+				// Dates inside brackets with other words are also part of the title.
 				if ( !preg_match( self::REGEX_DATE_MUSIC, $releaseNameCleaned ) )
 				{
+					if ( $type === 'music' )
+						$releaseNameCleaned = $this->cleanup( $releaseNameCleaned, 'date' );
+
 					$regexPattern = $this->cleanupPattern( $this->get('release'), $regexPattern, [ 'regex_date', 'regex_date_monthname', 'year' ] );
 				}
 
@@ -1018,6 +1069,17 @@ class ReleaseParser extends ReleasePatterns
 				{
 					// Full match
 					$title = $matches[1];
+
+					if ( $type === 'music' )
+					{
+						$title = rtrim( $title, '-' );
+						if ( preg_match( self::REGEX_MUSIC_ARTIST, $title, $parts ) )
+						{
+							$title = $parts[1];
+							$titleExtra = preg_replace( self::REGEX_MUSIC_CATALOGUE, '', $parts[2] );
+						}
+						break;
+					}
 
 					// Split the title in the respective parts
 					$titleSplitted = explode( '-', $title );
@@ -1456,6 +1518,17 @@ class ReleaseParser extends ReleasePatterns
 		$attributeKeys = [];
 		$releaseNameCleaned = $this->get('release');
 
+		// Match sources such as -Promo_VLS-FLAC with the same separator on both sides.
+		if ( $type === 'source' )
+			$releaseNameCleaned = preg_replace( '/-PROMO[._]/i', '-PROMO-', $releaseNameCleaned );
+
+		// Separate adjacent flags in -OST_Special_Edition- and -Deluxe_Edition_Reissue-.
+		if ( $type === 'flags' )
+		{
+			$edition = '((?:SPECIAL|DELUXE)[._-]EDITION)';
+			$releaseNameCleaned = preg_replace( [ '/[._]' . $edition . '-/i', '/-' . $edition . '[._]/i' ], '-$1-', $releaseNameCleaned );
+		}
+
 		foreach ( $attribute as $attrKey => $attrPattern)
 		{
 			// We need to catch the web source
@@ -1487,8 +1560,9 @@ class ReleaseParser extends ReleasePatterns
 				// Some special flags
 				if ( $type === 'flags' )
 				{
-					// Special flags that should only match if followed by specific information
+					// Resolve metadata placeholders in flag patterns.
 					if (
+						$attrKey === 'Promo' ||
 						$attrKey === 'Final' ||
 						$attrKey === 'New' ||
 						$attrKey === 'V2' ||
@@ -1660,6 +1734,14 @@ class ReleaseParser extends ReleasePatterns
 					{
 						$attributes[] = self::AUDIO[ $informationValue ];
 					}
+					break;
+
+				case 'date':
+					// Preserve the artist separator and turn "-date_venue" into "_-_venue".
+					$releaseName = preg_replace_callback( '/[._-]' . self::REGEX_DATE . '[._-]/', static function ( $match ) {
+						$separator = $match[0][0];
+						return $separator === '-' && str_ends_with( $match[0], '_' ) ? '_-_' : $separator;
+					}, $releaseName, 1 );
 					break;
 
 				case 'daymonth':

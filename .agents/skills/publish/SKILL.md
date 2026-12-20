@@ -1,11 +1,11 @@
 ---
 name: publish
-description: Prepare or publish a GitHub release of propz/release-parser. Use when the user requests a release preview or wants to publish a new version. Run Pest, update version metadata and the changelog, then commit, tag, push and publish when requested.
+description: Prepare or publish a GitHub release of propz/release-parser. Use for release previews and publication requests. Show the full Conventional Commit with gitmoji and wait for approval before committing or publishing.
 ---
 
 # Publish Scene Release Parser
 
-Work from the repository root. Run steps 5 and 6 only when the user requests publication. For a preview, perform steps 0–4 in a disposable copy with local tags and all intended changes. Show the proposed version and notes without publishing.
+Work from the repository root. For a preview, perform steps 0–5 in a disposable copy with local tags and all intended changes, then stop. For publication, pause at step 5 for explicit approval before steps 6 and 7.
 
 ## 0. Test before editing
 
@@ -32,25 +32,50 @@ Prepend or complete one `## X.Y.Z - YYYY-MM-DD` entry in `CHANGELOG.md` below th
 
 Stage the reviewed release paths explicitly, including new files and deletions. Use an isolated index if unrelated changes are staged. Inspect the complete staged diff, run `git diff --cached --check` and `composer validate`. Test the exact release tree in isolation if other changes are present. Rerun `vendor/bin/pest --compact --colors=never` and require all tests to pass.
 
-Run each step separately and stop on any error. The helper validates the staged metadata and extracts just this version’s Markdown body. Use the same file for the commit and release.
+Run each step separately and stop on any error. The helper validates the staged metadata and extracts just this version’s Markdown body. Reuse it verbatim as the commit body and GitHub release notes.
 
 ```sh
 notes=$(mktemp)
 php .agents/skills/publish/scripts/release-notes.php "$base" "$version" > "$notes"
-cat "$notes"
 ```
 
-## 5. Commit and tag
+## 5. Show the complete commit message and wait
 
-Use the tag as the subject and the exact notes as the body. Check the resulting commit before tagging it.
+Use the Conventional Commits prefix `chore(release):` followed by the 🔖 gitmoji and the version tag. For a breaking release, set `breaking='!'` below and explain the breaking change in the notes.
 
 ```sh
-git commit --cleanup=verbatim -m "$tag" -m "$(cat "$notes")"
+parent=$(git rev-parse HEAD)
+tree=$(git write-tree)
+message=$(mktemp)
+breaking=''
+subject="chore(release)${breaking}: 🔖 $tag"
+printf '%s\n\n' "$subject" > "$message"
+cat "$notes" >> "$message"
+message_id=$(git hash-object "$message")
+cat "$message"
+```
+
+Retain the parent, tree and message hashes across the pause. Show the entire message verbatim in a fenced block in chat, including the subject, blank line and body. A preview ends here. For publication, ask whether to commit this exact message and publish the version. Stop and wait for an explicit reply. The initial publish request alone does not approve the message.
+
+If the user requests changes, revise the proposal and show it again. Keep the changelog and notes in sync. Repeat affected checks and obtain fresh approval if the message, release tree or parent changes.
+
+## 6. Commit the approved message and tag
+
+Resume with the same release index. Verify the approved parent, tree and message before committing. If temporary files are gone, reconstruct them from the reviewed data and verify an exact match. Stop on any mismatch.
+
+```sh
+test "$(git rev-parse HEAD)" = "$parent"
+test "$(git write-tree)" = "$tree"
+test "$(git hash-object "$message")" = "$message_id"
+tail -n +3 "$message" | cmp - "$notes"
+git commit --cleanup=verbatim -F "$message"
+test "$(git rev-parse 'HEAD^{tree}')" = "$tree"
+git show -s --format=format:%B HEAD | cmp - "$message"
 git show --stat -1
 git tag "$tag" HEAD
 ```
 
-## 6. Publish and verify
+## 7. Publish and verify
 
 For a publication request, push the reviewed branch and the single lightweight tag. Set `branch` to the verified branch name. Confirm both remote refs point at the release commit before creating the release.
 

@@ -6,7 +6,7 @@ namespace ReleaseParser;
  *
  * @package ReleaseParser
  * @author Wellington Estevo
- * @version 1.7.0
+ * @version 1.8.0
  */
 
 class ReleasePatterns {
@@ -59,8 +59,18 @@ class ReleasePatterns {
 	const REGEX_TITLE_MOVIE = '/^' . self::REGEX_TITLE . '[._(-]+(?:%disc%|%year%|%language%|%source%|%flags%|%format%|%resolution%|%audio%)[._)-]/iU';
 	const REGEX_TITLE_MOVIE_EXTRA = '/%year%[._-]' . self::REGEX_TITLE . '[._(-]\.+/iU'; // ungreedy
 	// Music pattern matches: Author_2.0_(Name)-Track_album_title_2.0_-_track_bla_(Extended_edition)-...
-	// Good for music releases and Audiobooks
-	const REGEX_TITLE_MUSIC = '/^' . self::REGEX_TITLE . '(?:\([\w-]+\))?[._(-]+(?:\(?%source%\)?|%year%|%group%|%audio%|%flags%|%format%|%regex_date%|%regex_date_monthname%|%language%[._)-])/iU';
+	// A language code only ends the title when followed by metadata (e.g. _NL_CDM, not _de_Jong).
+	const REGEX_TITLE_MUSIC = '/^' . self::REGEX_TITLE . '(?:\([\w-]+\))?[._(-]+(?:\(?%source%\)?|%year%(?!.*[._(-]%year%[._)-])|%group%|%audio%|%flags%|%format%|%regex_date%|%regex_date_monthname%|(?:%language%)(?=[._-](?:%year%|%source%|%format%|%flags%|%audio%|%group%)(?:[._)-]|$)))/iU';
+	// Prefer a hyphenated artist before an explicit separator or a multi-word title.
+	const REGEX_MUSIC_ARTIST = '/^(
+		VA
+		| [a-z0-9]+(?:-(?!\d{2}-\d{2}-\d{2}_)[a-z0-9]+)+(?=_-_|--|-[a-z0-9]+_)
+		| [a-z]-[a-z0-9]+
+		| [a-z0-9]+-[a-z]
+		| [^-]+?
+	)(?:_-_|-+)(.+)$/ix';
+	const REGEX_MUSIC_CATALOGUE = '/-\d*[A-Z]{2,}\d[A-Z0-9]*$/';
+
 	const REGEX_TITLE_ABOOK = '/^' . self::REGEX_TITLE . '[._(-]+(?:%source%[._)-]?|A(?:UDiO?)?BOOKs?|%year%|%group%|%audio%|%flags%|%format%|%language%[._)-])/iU';
 	const REGEX_TITLE_MVID = '/^' . self::REGEX_TITLE . '[._(-]+(?:%source%|%year%|%group%|%audio%|%flags%|%format%|%regex_date%|%regex_date_monthname%|%language%[._)-])/iU';
 	// Good for general Software releases (also Games)
@@ -133,7 +143,11 @@ class ReleasePatterns {
 		'CBS' => 'CBS', // CBS Corporation (P2P)
 		'CD Album' => '\d*cda', // CD Album
 		'CD EP' => '\d*cd.?ep',
-		'CD Single' => [ 'cds', '(?:cd[._-]?)single' ], // CD Single
+		'CD Single' => [
+			'cds',
+			'(?:cd[._-]?)single',
+			'(?<!web[._-]|maxi[._-])single(?=-(?:(?:19|20)\d{2}|CD|FLAC)-)'
+		],
 		'Comedy Central' => 'CC', // (P2P)
 		'Console Disc' => [ 'xbox.*dvd[[:alnum:]]*', 'dvd[[:alnum:]]*.*xbox', 'cd.*xbox', 'pscd[[:alnum:]]*', 'PS2(?:.?d[vw]d[[:alnum:]]*|.?cd|.?rip)?', 'ps3.?bd[[:alnum:]]*', '(?:blue?ray).*ps3', 'xbox360.?dvd[[:alnum:]]*', 'Wii[iu]?(.?dvd[[:alnum:]]*)' ],
 		'Crave' => 'CRAV', // (P2P)
@@ -199,7 +213,7 @@ class ReleasePatterns {
 		'VLS' => 'vls', // Vinyl Single
 		'Vinyl' => [ '(Complete[._-])?Vinyl', '12inch' ],
 		'VODRip' => [ 'VOD.?RIP', 'VODR' ],
-		'Web Single' => '(?:web.single|single.web)', // Web single
+		'Web Single' => '(?:web[._-]single|single[._-](?:\d{2}bit[._-])?web)',
 		// If we have more than 1 source with WEB: the general WEB source needs to be the last one to be parsed
 		'WEB' => 'WEB[._-]?(?!single)(?:tv|dl|u?hd|rip|cap|flac|mux)?',
 		'WOW tv' => 'WOWTV', // (P2P)
@@ -437,7 +451,7 @@ class ReleasePatterns {
 		'fa' => [ 'Persian', 'Iranian', 'IR' ],
 		'fi' => [ 'Finnish', 'FIN?' ],
 		'fil' => 'Filipino',
-		'fr' => [ 'French', 'Fran[cç]ais', 'TRUEFRENCH', 'VFF' ],
+		'fr' => [ 'French', 'Fran[cç]ais', 'TRUEFRENCH', 'VFF', 'FR' ],
 		'ga' => 'Irish',
 		'he' => 'Hebrew',
 		'hi' => 'Hindi',
@@ -505,6 +519,7 @@ class ReleasePatterns {
 		'Crackfix' => 'CRACK.?FIX', // software
 		'Criterion' => 'CRITERION', // special movie rls
 		'Cuefix' => 'Cue.?fix',
+		'Deluxe Edition' => 'DELUXE[._-]EDITION',
 		'Digipack' => 'DIGIPAC?K?', // music
 		'Directors Cut' => [ 'Directors?.?cut', 'dir[._-]?cut', 'DC' ],
 		'DIRFiX' => 'DIR.?FIX',
@@ -542,7 +557,7 @@ class ReleasePatterns {
 		'KEYGEN' => [ '(?:Incl.)?KEY(?:GEN(?:ERATOR)?|MAKER)(?:.only)?', 'KEYFILE.?MAKER' ],
 		'Intel' => 'INTEL',
 		'Line dubbed' => [ 'ld', 'line.?dubbed' ],
-		'Limited' => 'LIMITED',
+		'Limited' => 'LIMITED(?:[._-]EDITION)?',
 		'M2TS' => 'M2TS', // Video container
 		'Magazine' => 'MAG(AZINE)?',
 		'Menufix' => 'MENU.?FIX',
@@ -563,7 +578,7 @@ class ReleasePatterns {
 		'Portable' => 'Portable', // Software
 		'Preair' => 'PREAIR',
 		'Proper' => '(?:REAL)?PROPER',
-		'Promo' => 'PROMO',
+		'Promo' => 'PROMO(?:[._-](?:%source%))?',
 		'Prooffix' => 'PROOF.?FIX',
 		'Rated' => 'RATED',
 		'RARFix' => 'RARFIX',
@@ -588,7 +603,7 @@ class ReleasePatterns {
 		'SH3' => 'SH3', // software (SH3 CPU)
 		'Sizefix' => 'size.?fixed?',
 		'Soundfix' => 'SOUNDFIX',
-		'Special Edition' => [ 'SE(?![._-]\d*)', 'SPECIAL.EXTENDED.EDITION' ],
+		'Special Edition' => [ 'SE(?![._-]\d*)', 'SPECIAL[._-](?:EXTENDED[._-])?EDITION' ],
 		'STV' => 'STV', // Straight To Video (never released in theaters)
 		// https://ccm.net/sound-image/tv-video/2227-what-is-vostfr/
 		'Subbed' => [ '[a-zA-Z]*SUB(?:BED|s)?', '(?:vo.?|fan.?)?SUB(?!pack)[._-]?\w+', '(c|custom).SUB(?:BED|s)', '(ST.?|VOS.?|VO.?ST.?)(FR[EA]?)?' ],
