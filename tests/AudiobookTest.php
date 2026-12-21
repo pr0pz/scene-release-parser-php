@@ -7,6 +7,7 @@ test( 'Abook #1 - Title + title_extra + episode number (F04)', function () {
 
 	expect( $parser->get( 'title' ) )->toBe( 'Otfried Preussler' )
 		->and( $parser->get( 'title_extra' ) )->toBe( 'Der Hotzenplotz Geht Um' )
+		->and( (string) $parser )->toContain( 'Author: Otfried Preussler / Title: Der Hotzenplotz Geht Um' )
 		->and( $parser->get( 'group' ) )->toBe( 'S8' )
 		->and( $parser->get( 'year' ) )->toBe( 2001 )
 		->and( $parser->get( 'episode' ) )->toBe( 4 )
@@ -60,5 +61,32 @@ test( 'Abook #5', function () {
 		->and( $parser->get( 'year' ) )->toBe( 2021 )
 		->and( $parser->get( 'episode' ) )->toBe( 20 )
 		->and( $parser->get( 'language' ) )->toBe( [ 'de' => 'German' ] )
+		->and( $parser->get( 'type' ) )->toBe( 'ABook' );
+} );
+
+test( 'Abook #6 - Season and episode without episode title', function () {
+	$parser = new ReleaseParser( 'Shan_Atci_Pontus_Bjernekull_-_Backaframaat_S1E5-AUDiOBOOK-WEB-SE-2020-OLDSWE_iNT', 'abook' );
+
+	expect( $parser->get( 'title' ) )->toBe( 'Shan Atci Pontus Bjernekull - Backaframaat' )
+		->and( $parser->get( 'title_extra' ) )->toBeNull()
+		->and( $parser->get( 'season' ) )->toBe( 1 )
+		->and( $parser->get( 'episode' ) )->toBe( 5 )
+		->and( $parser->get( 'year' ) )->toBe( 2020 )
+		->and( $parser->get( 'language' ) )->toBe( [ 'sv' => 'Swedish' ] )
+		->and( $parser->get( 'source' ) )->toBe( 'WEB' )
+		->and( $parser->get( 'type' ) )->toBe( 'ABook' );
+} );
+
+test( 'Abook #7 - Season and episode with episode title', function () {
+	$parser = new ReleaseParser( 'Shan_Atci_Broderna_Teymur_-_Backaframaat_S1E2_Broederna_Teymur-AUDiOBOOK-WEB-SE-2020-OLDSWE_iNT', 'abook' );
+
+	expect( $parser->get( 'title' ) )->toBe( 'Shan Atci Broderna Teymur - Backaframaat' )
+		->and( $parser->get( 'title_extra' ) )->toBe( 'Broederna Teymur' )
+		->and( (string) $parser )->toContain( 'Series: Shan Atci Broderna Teymur - Backaframaat / Title: Broederna Teymur' )
+		->and( $parser->get( 'season' ) )->toBe( 1 )
+		->and( $parser->get( 'episode' ) )->toBe( 2 )
+		->and( $parser->get( 'year' ) )->toBe( 2020 )
+		->and( $parser->get( 'language' ) )->toBe( [ 'sv' => 'Swedish' ] )
+		->and( $parser->get( 'source' ) )->toBe( 'WEB' )
 		->and( $parser->get( 'type' ) )->toBe( 'ABook' );
 } );

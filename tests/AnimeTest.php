@@ -6,6 +6,8 @@ test( 'Anime #1', function () {
 	$parser = new ReleaseParser( 'Bastard.Episode4.Dubbed.OAV.DVDRip.XviD-DVDiSO', 'XVID' );
 
 	expect( $parser->get( 'title' ) )->toBe( 'Bastard' )
+		->and( $parser->get( 'title_extra' ) )->toBeNull()
+		->and( $parser->hasAttribute( [ 'Anime', 'ova' ], 'flags' ) )->toBeTrue()
 		->and( $parser->get( 'group' ) )->toBe( 'DVDiSO' )
 		->and( $parser->get( 'episode' ) )->toBe( 4 )
 		->and( $parser->get( 'flags' ) )->toBe( [ 'Dubbed', 'OVA' ] )
@@ -56,7 +58,7 @@ test( 'Anime #4 - Some rare flags and source', function () {
 } );
 
 test( 'Anime #5 - Extra title example', function () {
-	$parser = new ReleaseParser( 'Spy.x.Family.E04.Elterngespraech.an.der.Eliteschule.German.2022.ANiME.DL.BDRiP.x264-STARS', 'ANiME' );
+	$parser = new ReleaseParser( 'Spy.x.Family.E04.Elterngespraech.an.der.Eliteschule.German.2022.ANiME.DL.BDRiP.x264-STARS', 'anime' );
 
 	expect( $parser->get( 'title' ) )->toBe( 'Spy x Family' )
 		->and( $parser->get( 'title_extra' ) )->toBe( 'Elterngespraech an der Eliteschule' )

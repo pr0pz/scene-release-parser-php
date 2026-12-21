@@ -114,7 +114,7 @@ test( 'Movies #8 - Multiple Audio', function () {
 } );
 
 test( 'Movies #9 - P2P lots of stuff', function () {
-	$parser = new ReleaseParser( 'Angel.Heart.1987.German.DTSMAD.5.1.DL.2160p.UHD.BluRay.HDR.DV.HEVC.Remux-HDSource', 'BLuray' );
+	$parser = new ReleaseParser( 'Angel.Heart.1987.German.DTSMAD.5.1.DL.2160p.UHD.BluRay.HDR.DV.HEVC.Remux-HDSource', 'BluRay' );
 
 	expect( $parser->get( 'title' ) )->toBe( 'Angel Heart' )
 		->and( $parser->get( 'group' ) )->toBe( 'HDSource' )
@@ -129,7 +129,7 @@ test( 'Movies #9 - P2P lots of stuff', function () {
 } );
 
 test( 'Movies #10 - Multiple lang codes', function () {
-	$parser = new ReleaseParser( 'Animals.United.2010.Audiopack.Dk.No.Fi.DVDRip.XviD-DiGiCo', 'XViD' );
+	$parser = new ReleaseParser( 'Animals.United.2010.Audiopack.Dk.No.Fi.DVDRip.XviD-DiGiCo', 'XVID' );
 
 	expect( $parser->get( 'title' ) )->toBe( 'Animals United' )
 		->and( $parser->get( 'group' ) )->toBe( 'DiGiCo' )

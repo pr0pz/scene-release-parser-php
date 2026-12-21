@@ -28,7 +28,7 @@ test( 'XXX #2 - XXX with episode and special flags', function () {
 } );
 
 test( 'XXX #3 - Falsely parsing Ost as musicvideo', function () {
-	$parser = new ReleaseParser( 'ClubSweethearts.24.12.25.Amelia.Ost.Sunny.May.And.Kitty.Doll88.Hardcore.XXX.2160p.MP4-VSEX', 'XXX-HD' );
+	$parser = new ReleaseParser( 'ClubSweethearts.24.12.25.Amelia.Ost.Sunny.May.And.Kitty.Doll88.Hardcore.XXX.2160p.MP4-VSEX', 'XXX' );
 
 	expect( $parser->get( 'title' ) )->toBe( 'ClubSweethearts' )
 		->and( $parser->get( 'title_extra' ) )->toBe( 'Amelia Ost Sunny May And Kitty Doll88 Hardcore' )
@@ -41,4 +41,11 @@ test( 'XXX #3 - Falsely parsing Ost as musicvideo', function () {
 		->and( $parser->get( 'format' ) )->toBe( 'MP4' )
 		->and( $parser->get( 'resolution' ) )->toBe( '2160p' )
 		->and( $parser->get( 'type' ) )->toBe( 'XXX' );
+} );
+
+test( 'XXX #4 - VR180 with 3630p resolution', function () {
+	$parser = new ReleaseParser( 'VirtualTaboo.26.06.16.Boni.XXX.VR180.3630p.MP4-Narcos', 'XXX' );
+
+	expect( $parser->get( 'flags' ) )->toBe( [ 'VR180', 'XXX' ] )
+		->and( $parser->get( 'resolution' ) )->toBe( '3630p' );
 } );

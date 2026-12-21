@@ -147,6 +147,23 @@ test( 'TV #10 - Year before Season + Episode', function () {
 } );
 
 test( 'TV #11 - Multiple lang in wrong format', function () {
+	$parser = new ReleaseParser( 'New.Amsterdam.2018.2x12.14.Anni.2.Mesi.8.Giorni.ITA-ENG.1080p.WEBMux.x264-NovaRi', 'tv' );
+
+	expect( $parser->get( 'title' ) )->toBe( 'New Amsterdam' )
+		->and( $parser->get( 'title_extra' ) )->toBe( '14 Anni 2 Mesi 8 Giorni' )
+		->and( $parser->get( 'group' ) )->toBe( 'NovaRi' )
+		->and( $parser->get( 'year' ) )->toBe( 2018 )
+		->and( $parser->get( 'season' ) )->toBe( 2 )
+		->and( $parser->get( 'episode' ) )->toBe( 12 )
+		->and( $parser->get( 'source' ) )->toBe( 'WEB' )
+		->and( $parser->get( 'format' ) )->toBe( 'x264' )
+		->and( $parser->get( 'resolution' ) )->toBe( '1080p' )
+		->and( $parser->get( 'language' ) )->toBe( [ 'en' => 'English', 'it' => 'Italian' ] )
+		->and( $parser->get( 'type' ) )->toBe( 'TV' )
+		->and( (string) $parser )->toContain( 'Language: English, Italian' );
+} );
+
+test( 'TV - Episode title without a language or group', function () {
 	$parser = new ReleaseParser( 'New.Amsterdam.2018.S02E13.In.the.Graveyard.1080p.AMZN.Webrip.x265.10bit.EAC3.5.1.JBENTTAoE', 'tv' );
 
 	expect( $parser->get( 'title' ) )->toBe( 'New Amsterdam' )
@@ -262,6 +279,21 @@ test( 'TV #19 - Language immediately before a group with brackets', function () 
 		->and( $parser->get( 'language' ) )->toBe( [ 'de' => 'German' ] );
 } );
 
+test( 'Numeric title after a single episode number', function () {
+	$parser = new ReleaseParser( 'Flog.It.S12E24.7.HDTV.x264-NO-NORiTE', 'TV-HD-X264' );
+
+	expect( $parser->get( 'episode' ) )->toBe( 24 )
+		->and( $parser->get( 'title_extra' ) )->toBe( '7' );
+} );
+
+test( 'A dot in the group name does not match a letter in the title', function () {
+	// Synthetic boundary case. No matching TV release found in PreDB.
+	$parser = new ReleaseParser( 'Show.S01E01.German.Ordinary.1080p-O.dinary', 'tv' );
+
+	expect( $parser->get( 'language' ) )->toBeNull()
+		->and( $parser->get( 'title_extra' ) )->toBe( 'German Ordinary' );
+} );
+
 test( 'TV #20 - A numbered season on a complete NTSC disc stays TV', function () {
 	$parser = new ReleaseParser( 'Friends.Season.02.Disc.03.NTSC.COMPLETE.iNTERNAL.MSD-DVDR', 'TV-DVDR' );
 
@@ -273,7 +305,7 @@ test( 'TV #20 - A numbered season on a complete NTSC disc stays TV', function ()
 test( 'TV #21 - Title with hyphens wrongully parsed to MusicVideo', function () {
 	$parser = new ReleaseParser( 'Saint-Pierre.S01E10.FiNAL.FRENCH.720p.WEB.H264-HEADER', 'TV' );
 
-	expect( $parser->get('title')  )->toBe( 'Saint-Pierre')
+	expect( $parser->get( 'title' ) )->toBe( 'Saint-Pierre' )
 		->and( $parser->get( 'season' ) )->toBe( 1 )
 		->and( $parser->get( 'episode' ) )->toBe( 10 )
 		->and( $parser->get( 'format' ) )->toBe( 'h264' )

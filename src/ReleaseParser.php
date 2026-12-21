@@ -9,7 +9,7 @@ use Exception;
  *
  * @package ReleaseParser
  * @author Wellington Estevo
- * @version 1.9.1
+ * @version 1.9.2
  */
 
 class ReleaseParser extends ReleasePatterns
@@ -107,7 +107,8 @@ class ReleaseParser extends ReleasePatterns
 				if ( $information === 'title' )
 				{
 					$information = match ( $type ) {
-						'ebook', 'abook' => 'Author',
+						'ebook' => 'Author',
+						'abook' => $this->has( 'season' ) && $this->has( 'episode' ) ? 'Series' : 'Author',
 						'music', 'musicvideo' => 'Artist',
 						'tv', 'anime' => 'Show',
 						'xxx' => 'Publisher',
@@ -1042,6 +1043,12 @@ class ReleaseParser extends ReleasePatterns
 						break;
 					}
 
+					if ( $type === 'abook' && !empty( $matches[2] ) )
+					{
+						$titleExtra = $matches[3] ?? null;
+						break;
+					}
+
 					// Split the title in the respective parts
 					$titleSplitted = explode( '-', $title );
 
@@ -1107,10 +1114,9 @@ class ReleaseParser extends ReleasePatterns
 				// Search and replace pattern in regex pattern for better matching
 				$regexPattern = $this->cleanupPattern( $releaseNameCleaned, $regexPattern, [ 'device', 'os', 'resolution' ] );
 
-				// Also remove source if game
 				if ( $type === 'game' )
 				{
-					$regexPattern = $this->cleanupPattern( $releaseNameCleaned, $regexPattern, [ 'disc', 'language', 'source' ] );
+					$regexPattern = $this->cleanupPattern( $releaseNameCleaned, $regexPattern, [ 'disc', 'flags', 'language', 'source' ] );
 				}
 
 				// Match title
@@ -1813,12 +1819,16 @@ class ReleaseParser extends ReleasePatterns
 					break;
 
 				case 'flags':
-					// Flags are always saved as array, so loop them.
 					foreach ( $informationValue as $flag )
 					{
-						// Skip some flags, needed for proper software/game title regex.
-						if ( $flag != '3D' )
-							$attributes[] = self::FLAGS[ $flag ];
+						if ( $flag === '3D' ) continue;
+
+						// Keep edition names in game titles without removing them from the parsed flags.
+						if ( $this->get( 'type' ) === 'Game' && in_array( $flag, [
+							'Portable', 'Remastered', 'Complete', 'Deluxe Edition', 'Special Edition', 'Limited'
+						], true ) ) continue;
+
+						$attributes[] = self::FLAGS[ $flag ];
 					}
 					break;
 
@@ -1879,12 +1889,9 @@ class ReleaseParser extends ReleasePatterns
 					if ( $information === 'os' )
 						$value = '(?:for[._-])?' . $value;
 
-					// Remove $ from specific patterns
-					if ( str_contains( $value, '$' ) )
-					{
-						$value = str_replace( '$', '', $value );
-						$value = $value . '-(?:[\w.-]+){1,2}$';
-					}
+					// Leave the separator before the group for the enclosing title pattern.
+					if ( str_ends_with( $value, '$' ) )
+						$value = substr( $value, 0, -1 ) . '(?=-(?:[\w.]+-)?[\w.]+$)';
 
 					// Put to values and separate by | if needed.
 					$values = !empty( $values ) ? $values . '|' . $value : $value;

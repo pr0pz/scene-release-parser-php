@@ -33,7 +33,7 @@ test( 'MusicVideo #2 - Same as above, other date formatting', function () {
 } );
 
 test( 'MusicVideo #3 - Not a TV Show, Dont parse DAT as source', function () {
-	$parser = new ReleaseParser( 'T-Pain_ft_Kehlani-I_Like_Dat_(Jimmy_Kimmel_Live_2021-06-09)-DDC-720p-x264-2021-SRPx', 'tv-hd-x264' );
+	$parser = new ReleaseParser( 'T-Pain_ft_Kehlani-I_Like_Dat_(Jimmy_Kimmel_Live_2021-06-09)-DDC-720p-x264-2021-SRPx', 'TV-HD-X264' );
 
 	expect( $parser->get( 'title' ) )->toBe( 'T' )
 		->and( $parser->get( 'title_extra' ) )->toBe( 'Pain ft. Kehlani-I Like Dat (Jimmy Kimmel Live 2021-06-09)' )

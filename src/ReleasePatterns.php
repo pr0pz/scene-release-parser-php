@@ -6,7 +6,7 @@ namespace ReleaseParser;
  *
  * @package ReleaseParser
  * @author Wellington Estevo
- * @version 1.9.0
+ * @version 1.9.2
  */
 
 class ReleasePatterns {
@@ -71,11 +71,11 @@ class ReleasePatterns {
 	)(?:_-_|-+)(.+)$/ix';
 	const REGEX_MUSIC_CATALOGUE = '/-\d*[A-Z]{2,}\d[A-Z0-9]*$/';
 
-	const REGEX_TITLE_ABOOK = '/^' . self::REGEX_TITLE . '[._(-]+(?:%source%[._)-]?|A(?:UDiO?)?BOOKs?|%year%|%group%|%audio%|%flags%|%format%|%language%[._)-])/iU';
+	const REGEX_TITLE_ABOOK = '/^' . self::REGEX_TITLE . '(?:[._-](S\d+E\d+)(?:[._-]' . self::REGEX_TITLE . ')?)?[._(-]+(?:%source%[._)-]?|A(?:UDiO?)?BOOKs?|%year%|%group%|%audio%|%flags%|%format%|%language%[._)-])/iU';
 	const REGEX_TITLE_MVID = '/^' . self::REGEX_TITLE . '[._(-]+(?:%source%|%year%|%group%|%audio%|%flags%|%format%|%regex_date%|%regex_date_monthname%|%language%[._)-])/iU';
 	// Good for general Software releases (also Games)
 	//const REGEX_TITLE_APP = '/^' . self::REGEX_TITLE . '[._\(-]+(?:' . self::REGEX_VERSION . '[._\(-]?\d|%language%|%flags%|%device%|%format%|%os%|%group%|%source%)/iU';
-	const REGEX_TITLE_APP = '/^' . self::REGEX_TITLE . '[._(-]+(?:' . self::REGEX_VERSION . '|%device%|%disc%|%os%|%source%|%resolution%|%language%)[._)-]/iU'; // ungreedy
+	const REGEX_TITLE_APP = '/^' . self::REGEX_TITLE . '[._(-]+(?:' . self::REGEX_VERSION . '|(?:(?:%flags%)[._-])*(?:%device%)|%disc%|%os%|%source%|%resolution%|%language%)[._)-]/iU'; // ungreedy
 	// Bookware
 	const REGEX_TITLE_BOOKWARE = '/^\w+[._-]' . self::REGEX_TITLE . '[._(-]bookware[._)-]/iU'; // ungreedy
 	// Good for all kind of series (also Anime)

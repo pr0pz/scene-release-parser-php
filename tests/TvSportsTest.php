@@ -102,5 +102,13 @@ test( 'TV Sports #7 - PSV parsing', function () {
 		->and( $parser->get( 'format' ) )->toBe( 'h264' )
 		->and( $parser->get( 'resolution' ) )->toBe( '720p' )
 		->and( $parser->get( 'device' ) )->toBeNull()
-		->and( $parser->get( 'type' ) )->toBe( 'Sports' );
+		->and( $parser->get( 'type' ) )->toBe( 'Sports' )
+		->and( $parser->isType( 'sports' ) )->toBeTrue();
+} );
+
+test( 'TV Sports - February 29 in a non-leap year', function () {
+	$parser = new ReleaseParser( 'WWE.Experience.2009.02.29.PDTV.XviD-433', 'SPORTS' );
+
+	expect( $parser->get( 'date' ) )->toBeNull()
+		->and( $parser->get( 'year' ) )->toBe( 2009 );
 } );

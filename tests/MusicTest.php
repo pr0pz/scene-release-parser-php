@@ -33,7 +33,7 @@ test( 'Music #3', function () {
 } );
 
 test( 'Music #4 - Web single', function () {
-	$parser = new ReleaseParser( 'Meschino_-_Romeo-SINGLE-WEB-IT-2023-UOVA', 'MP3' );
+	$parser = new ReleaseParser( 'Meschino_-_Romeo-SINGLE-WEB-IT-2023-UOVA', 'mp3' );
 
 	expect( $parser->get( 'title' ) )->toBe( 'Meschino' )
 		->and( $parser->get( 'title_extra' ) )->toBe( 'Romeo' )
@@ -156,6 +156,7 @@ test( 'Music #15 - Multiple years in rls name', function () {
 		->and( $parser->get( 'group' ) )->toBe( 'CHR' )
 		->and( $parser->get( 'year' ) )->toBe( 2001 )
 		->and( $parser->get( 'date' ) )->toBeNull()
+		->and( $parser->get( 'episode' ) )->toBeNull()
 		->and( $parser->get( 'type' ) )->toBe( 'Music' );
 } );
 
@@ -177,6 +178,7 @@ test( 'Music #17 - Short concert date before venue', function () {
 		->and( $parser->get( 'year' ) )->toBe( 1999 )
 		->and( $parser->get( 'date' ) )->toBeInstanceOf( DateTime::class )
 		->and( $parser->get( 'date' )->format( 'd.m.Y' ) )->toBe( '12.02.1999' )
+		->and( $parser->hasAttribute( '1999', 'date' ) )->toBeFalse()
 		->and( $parser->get( 'type' ) )->toBe( 'Music' );
 } );
 
@@ -561,6 +563,13 @@ test( 'Music #64 - Four-digit day leaves the date unset', function () {
 		->and( $parser->get( 'type' ) )->toBe( 'Music' );
 } );
 
+test( 'Vinyl uses the album label', function () {
+	$parser = new ReleaseParser( 'Vengaboys_-_Kiss-Vinyl-1999-NBD', 'MP3-ViNYL' );
+
+	expect( $parser->get( 'source' ) )->toBe( 'Vinyl' )
+		->and( (string) $parser )->toContain( 'Album: Kiss' );
+} );
+
 test( 'Music #65 - Maxi Singles in the album title before a CD source', function () {
 	$parser = new ReleaseParser( 'VA-Maxi_Singles_80_Vol_2-4CD-2008-TWCMP3', 'MP3' );
 
@@ -579,4 +588,11 @@ test( 'Music #67 - Palomino in the title does not imply a PAL DVD', function () 
 	$parser = new ReleaseParser( 'Jerry_Lee_Lewis-The_Complete_Palomino_Club_Recordings-2CD-FLAC-1989-FLACME', 'FLAC' );
 
 	expect( $parser->get( 'format' ) )->toBe( 'FLAC' );
+} );
+
+test( 'Music - Country code at the end of the artist name', function () {
+	$parser = new ReleaseParser( 'Runaways_UK-Progress-2000-CMS', 'MP3' );
+
+	expect( $parser->get( 'title' ) )->toBe( 'Runaways UK' )
+		->and( $parser->get( 'country' ) )->toBeNull();
 } );

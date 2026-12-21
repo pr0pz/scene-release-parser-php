@@ -46,6 +46,44 @@ test( 'Game #4', function () {
 		->and( $parser->get( 'type' ) )->toBe( 'Game' );
 } );
 
+test( 'Game - Numbered Atari console', function () {
+	$parser = new ReleaseParser( 'Mr_Run_and_Jump_ATARI2600-SUXXORS', 'GAMES-CONSOLE' );
+
+	expect( $parser->get( 'device' ) )->toBe( 'Atari' )
+		->and( $parser->get( 'title' ) )->toBe( 'Mr Run and Jump' )
+		->and( $parser->get( 'type' ) )->toBe( 'Game' );
+} );
+
+test( 'Game - PSV before the group identifies the console', function () {
+	$parser = new ReleaseParser( 'Spy_Hunter_PSV-TRSI', 'PSV' );
+
+	expect( $parser->get( 'device' ) )->toBe( 'Playstation Vita' )
+		->and( $parser->get( 'title' ) )->toBe( 'Spy Hunter' );
+} );
+
+test( 'Game - Flags directly before the console stay out of the title', function () {
+	$parser = new ReleaseParser( 'LEGO_Movie_Videogame_DiRFiX_PROPER_PSV-TRSI', 'PSV' );
+
+	expect( $parser->get( 'title' ) )->toBe( 'LEGO Movie Videogame' )
+		->and( $parser->get( 'flags' ) )->toBe( [ 'DIRFiX', 'Proper' ] )
+		->and( $parser->get( 'device' ) )->toBe( 'Playstation Vita' );
+} );
+
+test( 'Game - Portable stays in the title before the console', function () {
+	$parser = new ReleaseParser( 'Persona_3_Portable_NSW-HR', 'NSW' );
+
+	expect( $parser->get( 'title' ) )->toBe( 'Persona 3 Portable' )
+		->and( $parser->get( 'flags' ) )->toBe( [ 'Portable' ] )
+		->and( $parser->get( 'device' ) )->toBe( 'Nintendo Switch' );
+} );
+
+test( 'Game - Keep the edition name before a technical flag', function () {
+	$parser = new ReleaseParser( 'One.Piece.Unlimited.World.Red.Deluxe.Edition.PROPER.NSW-BigBlueBox', 'NSW' );
+
+	expect( $parser->get( 'title' ) )->toBe( 'One Piece Unlimited World Red Deluxe Edition' )
+		->and( $parser->get( 'flags' ) )->toBe( [ 'Deluxe Edition', 'Proper' ] );
+} );
+
 test( 'Game #5 - Dreamcast abbreviation DC', function () {
 	$parser = new ReleaseParser( 'Sonic.Adventure.DC-GRP', 'games' );
 
