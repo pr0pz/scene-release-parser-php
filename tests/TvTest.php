@@ -261,3 +261,11 @@ test( 'TV #19 - Language immediately before a group with brackets', function () 
 	expect( $parser->get( 'group' ) )->toBe( 'PiRaTeS[TGx]' )
 		->and( $parser->get( 'language' ) )->toBe( [ 'de' => 'German' ] );
 } );
+
+test( 'TV #20 - A numbered season on a complete NTSC disc stays TV', function () {
+	$parser = new ReleaseParser( 'Friends.Season.02.Disc.03.NTSC.COMPLETE.iNTERNAL.MSD-DVDR', 'TV-DVDR' );
+
+	expect( $parser->get( 'season' ) )->toBe( 2 )
+		->and( $parser->get( 'format' ) )->toBe( 'DVDR' )
+		->and( $parser->get( 'type' ) )->toBe( 'TV' );
+} );

@@ -2,6 +2,18 @@
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 1.9.0 - 2026-12-21
+
+### Changed
+
+- **13.2× faster batch parsing** vs. v1.8.1 (170 → 2,233 releases/sec in a local benchmark).
+
+### Fixed
+
+- `Maxi Singles` in album titles mistaken for a release source
+- Incorrect PAL and NTSC DVD detection
+- TV discs misclassified as movies
+
 ## 1.8.1 - 2026-12-21
 
 ### Changed

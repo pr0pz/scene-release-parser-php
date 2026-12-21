@@ -6,7 +6,7 @@ namespace ReleaseParser;
  *
  * @package ReleaseParser
  * @author Wellington Estevo
- * @version 1.8.0
+ * @version 1.9.0
  */
 
 class ReleasePatterns {
@@ -48,7 +48,7 @@ class ReleasePatterns {
 	// For Disc numbers: Disc1 / DVD1 / CD1 / (S01)D01
 	const REGEX_DISC = '(?:s\d+[._-]?)?(?:d|di[cks][cks]|cd|dvd)[._-]?(\d+)';
 	// Season pattern matches: S01E01 / 1x01 / S01D01
-	const REGEX_SEASON = '/[._-](?:(?:[ST]|saison[._-]?|staffel[._-]?|temp[._-]?)(\d+)[._-]?(?:(?:ep?|eps[._-]?|episode[._-]?|f(?:olge[._-]?)|d|di[cks][cks][._-]?|cd[._-]?|dvd[._-]?)\d+)?|(\d+)(?:x\d+))[._-]/i';
+	const REGEX_SEASON = '/[._-](?:(?:[ST]|season[._-]?(?=\d+[._-]disc[._-]?\d)|saison[._-]?|staffel[._-]?|temp[._-]?)(\d+)[._-]?(?:(?:ep?|eps[._-]?|episode[._-]?|f(?:olge[._-]?)|d|di[cks][cks][._-]?|cd[._-]?|dvd[._-]?)\d+)?|(\d+)(?:x\d+))[._-]/i';
 	// Basic title pattern
 	const REGEX_TITLE = '([\w&.()-]+)';
 	// Good for Ebooks
@@ -180,8 +180,9 @@ class ReleasePatterns {
 		'iTunes' => [ 'iT', 'iTunes(?:HD)?' ], // (P2P)
 		'Lionsgate Play' => 'LGP', // Lionsgate Play (P2P)
 		'LP' => '\d*lp', // Vinyl Album
-		'Maxi CD' => [ 'cdm', 'mcd', 'maxi[._-]?single', '(?:cd[._-]?)?maxi' ], // CD Maxi
-		'Maxi Single' => [ 'maxi[._-]?single|single[._-]?maxi', '(?<!cd[._-])maxi', '12[._-]?inch' ], // Maxi Single (Vinyl) / 12 inch
+		// Keep "Maxi Singles" in album titles, including when Maxi alone has matching separators.
+		'Maxi CD' => [ 'cdm', 'mcd', 'maxi[._-]?single', '(?:cd[._-]?)?maxi(?![._-]singles)' ],
+		'Maxi Single' => [ 'maxi[._-]?single(?![a-z0-9])|single[._-]?maxi', '(?<!cd[._-])maxi(?![._-]singles)', '12[._-]?inch' ], // Maxi Single (Vinyl) / 12 inch
 		'Movies Anywhere' => '(?<!DTS[._-]|HD[._-])MA', // (P2P)
 		'MP3 CD' => '\d*mp3cd',
 		'MTV Networks' => 'MTV', // (P2P)
@@ -258,7 +259,7 @@ class ReleasePatterns {
 		'VC1' => '(?:Blu.?ray.)?VC.?1',
 		'WMV' => '(?:hd)?WMV',
 		'MDVDR' => 'MDVDR?',
-		'DVDR' => [ '(?:cn|mini)?DVD-?[R59]', 'complete.(?:pal|ntsc)|(?:pal|ntsc).complete' ],
+		'DVDR' => [ '(?:cn|mini)?DVD-?[R59]', '(?:complete.(?:pal|ntsc)(?:DVD[R59])?|(?:pal|ntsc).complete)' ],
 		'MBluray' => '(Complete.?)?MBLURAY',
 		'Bluray' => [ '(complete.?)?bluray', 'bd\d+' ],
 		'MViD' => 'MViD',

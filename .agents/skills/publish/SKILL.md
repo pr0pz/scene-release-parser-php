@@ -26,7 +26,11 @@ Update the file-level `@version` in every added, modified or moved PHP file unde
 
 ## 3. Write the changelog
 
-Prepend or complete one `## X.Y.Z - YYYY-MM-DD` entry in `CHANGELOG.md` below the introduction. Preserve older entries. Write concise English bullets grouped by relevant Keep a Changelog headings. Explain user-visible changes, compatibility and migration steps where needed. Include only verified issue links.
+Prepend or complete one `## X.Y.Z - YYYY-MM-DD` entry in `CHANGELOG.md` below the introduction. Preserve older entries. Group English bullets under relevant Keep a Changelog headings. Include only verified issue links.
+
+- Match the short bullets in v1.6.1 and v1.6.2. Give each user-visible change one short line. Skip implementation details.
+- Mention PHP versions, API compatibility or migration only when requirements or usage change.
+- For measured parsing speedups, lead with the speedup factor and releases per second before and after. Keep benchmark details brief.
 
 ## 4. Check the release and reuse its notes
 

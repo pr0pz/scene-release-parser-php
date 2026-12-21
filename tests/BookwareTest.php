@@ -30,3 +30,10 @@ test( 'Bookware #3 - With version (update)', function () {
 		->and( $parser->get( 'version' ) )->toBe( '20220706' )
 		->and( $parser->get( 'type' ) )->toBe( 'Bookware' );
 } );
+
+test( 'Bookware #4 - Provider prefix without a Bookware tag', function () {
+	$parser = new ReleaseParser( 'UDEMY.Introduction.To.PHP-KNiSO' );
+
+	expect( $parser->get( 'source' ) )->toBe( 'Udemy' )
+		->and( $parser->get( 'type' ) )->toBe( 'Bookware' );
+} );

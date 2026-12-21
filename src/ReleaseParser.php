@@ -9,7 +9,7 @@ use Exception;
  *
  * @package ReleaseParser
  * @author Wellington Estevo
- * @version 1.8.1
+ * @version 1.9.0
  */
 
 class ReleaseParser extends ReleasePatterns
@@ -66,7 +66,6 @@ class ReleaseParser extends ReleasePatterns
 		$this->parseAudio();			// For Video rls: Audio format
 		$this->parseLanguage();			// Array with language code as key and name as value (in english)
 
-		$this->parseSource();			// Source (2nd time, for right web source)
 		$this->parseFlags();			// Flags (2nd time)
 		$this->parseLanguage();			// Language (2nd time)
 
@@ -178,22 +177,21 @@ class ReleaseParser extends ReleasePatterns
 	private function parseLanguage(): void
 	{
 		$languageCodes = [];
+		$release = $this->get( 'release' );
 
 		// Search and replace pattern in regex pattern for better matching
-		$regexPattern = $this->cleanupPattern( $this->get('release'), self::REGEX_LANGUAGE, [ 'audio', 'device', 'flags', 'format', 'group', 'os', 'resolution', 'source', 'year' ] );
+		$regexPattern = $this->cleanupPattern( $release, self::REGEX_LANGUAGE, [ 'audio', 'device', 'flags', 'format', 'group', 'os', 'resolution', 'source', 'year' ] );
 
 		// Loop all languages
 		foreach ( self::LANGUAGES as $languageCodeKey => $languageName )
 		{
 			foreach ( (array) $languageName as $name )
 			{
-				// Insert current lang pattern
+				// Check the tag before building a release-specific regex.
+				if ( !preg_match( '/[._(-]' . $name . '[._)-]/i', $release ) ) continue;
+
 				$regex = str_replace( '%language_pattern%', $name, $regexPattern );
-
-				// Check for language tag (exclude "grand" for formula1 rls)
-				preg_match( $regex, $this->get('release'), $matches );
-
-				if ( !empty( $matches ) )
+				if ( preg_match( $regex, $release ) )
 					$languageCodes[] = $languageCodeKey;
 			}
 		}
@@ -666,11 +664,9 @@ class ReleaseParser extends ReleasePatterns
 			if ( preg_match( '/[._(-]bookware[._)-]/ix', $this->get('release') ) )
 				return true;
 
-			foreach( self::BOOKWARE as $bookware )
-				if ( preg_match( '/^' . $bookware . '[._-]/ix', $this->get('release') ) )
-					return true;
-
-			return false;
+			static $bookwarePattern;
+			$bookwarePattern ??= '/^(?:' . implode( '|', self::BOOKWARE ) . ')[._-]/ix';
+			return (bool) preg_match( $bookwarePattern, $this->get( 'release' ) );
 		}
 		else if ( $type === 'music' )
 		{
@@ -1465,6 +1461,9 @@ class ReleaseParser extends ReleasePatterns
 
 			foreach ( (array) $attrPattern as $pattern )
 			{
+				if ( ctype_alnum( $pattern ) && stripos( $releaseNameCleaned, $pattern ) === false )
+					continue;
+
 				// Regex flag = case Insensitive
 				$flags = 'ix';
 				// Case sensitive flags/attributes
@@ -1512,17 +1511,9 @@ class ReleaseParser extends ReleasePatterns
 				}
 				else
 				{
-					// Default regex
-					$regexPattern = '/(' . $separators . ')' . $pattern . '\1/' . $flags;
-					// Check if pattern is inside release name
+					// Match the same separator on both sides or the group suffix.
+					$regexPattern = '/(' . $separators . ')' . $pattern . '(?:\1|(?:-[\w.]+){1,2}$)/' . $flags;
 					preg_match( $regexPattern, $releaseNameCleaned, $matches );
-
-					// Check if is last keyword before group
-					if ( empty( $matches ) )
-					{
-						$regexPattern = '/' . $separators . $pattern . '(?:-[\w.]+){1,2}$/' . $flags;
-						preg_match( $regexPattern, $releaseNameCleaned, $matches );
-					}
 
 					// Check with parenthesis
 					if ( empty( $matches ) )

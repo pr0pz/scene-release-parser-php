@@ -224,3 +224,15 @@ test( 'Movies #16 - Hyphenated movie title mistaken for a music video (issue #13
 		->and( $parser->get( 'audio' ) )->toBe( [ 'Dolby Digital Plus', '5.1' ] )
 		->and( $parser->get( 'type' ) )->toBe( 'Movie' );
 } );
+
+test( 'Movies #17 - PAL COMPLETE before another flag', function () {
+	$parser = new ReleaseParser( 'Last.Orders.2001.PAL.COMPLETE.LiMiTED-PWRDVDR', 'DVDR' );
+
+	expect( $parser->get( 'format' ) )->toBe( 'DVDR' );
+} );
+
+test( 'Movies #18 - DVD format joined to PAL', function () {
+	$parser = new ReleaseParser( 'James.Bond.007.Casino.Royale.2006.DE.3DISC.GERMAN.DL.COMPLETE.PALDVD9-iNRi', 'DVDR' );
+
+	expect( $parser->get( 'format' ) )->toBe( 'DVDR' );
+} );

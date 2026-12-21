@@ -560,3 +560,23 @@ test( 'Music #64 - Four-digit day leaves the date unset', function () {
 		->and( $parser->get( 'year' ) )->toBe( 2020 )
 		->and( $parser->get( 'type' ) )->toBe( 'Music' );
 } );
+
+test( 'Music #65 - Maxi Singles in the album title before a CD source', function () {
+	$parser = new ReleaseParser( 'VA-Maxi_Singles_80_Vol_2-4CD-2008-TWCMP3', 'MP3' );
+
+	expect( $parser->get( 'title_extra' ) )->toBe( 'Maxi Singles 80 Vol. 2' )
+		->and( $parser->get( 'source' ) )->toBe( 'CD' );
+} );
+
+test( 'Music #66 - Standalone Maxi inside a collection title', function () {
+	$parser = new ReleaseParser( 'Mike_Mareen-The_Maxi_Singles_Collection-2009-BFHMP3', 'MP3' );
+
+	expect( $parser->get( 'title_extra' ) )->toBe( 'The Maxi Singles Collection' )
+		->and( $parser->get( 'source' ) )->toBeNull();
+} );
+
+test( 'Music #67 - Palomino in the title does not imply a PAL DVD', function () {
+	$parser = new ReleaseParser( 'Jerry_Lee_Lewis-The_Complete_Palomino_Club_Recordings-2CD-FLAC-1989-FLACME', 'FLAC' );
+
+	expect( $parser->get( 'format' ) )->toBe( 'FLAC' );
+} );
