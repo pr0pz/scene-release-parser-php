@@ -9,7 +9,7 @@ use Exception;
  *
  * @package ReleaseParser
  * @author Wellington Estevo
- * @version 1.9.0
+ * @version 1.9.1
  */
 
 class ReleaseParser extends ReleasePatterns
@@ -49,15 +49,14 @@ class ReleaseParser extends ReleasePatterns
 		$this->resetVars();
 		$this->set( 'release', $releaseName );
 
-		// Parse everything.
 		// The parsing order DOES MATTER!
 		$this->parseGroup();
 		$this->parseFlags();			// Misc rls name flags
 		$this->parseOs();				// For Software/Game rls: Operating System
 		$this->parseDevice();			// For Software/Game rls: Device (like console)
 		$this->parseVersion();			// For Software/Game rls: Version
-		$this->parseEpisode();			// For TV/Audiobook/Ebook (issue) rls: Episode
 		$this->parseSeason();			// For TV rls: Season
+		$this->parseEpisode();			// For TV/Audiobook/Ebook (issue) rls: Episode
 		$this->parseDate();
 		$this->parseYear();
 		$this->parseFormat();			// Rls format/encoding
@@ -425,7 +424,7 @@ class ReleaseParser extends ReleasePatterns
 		$this->set( 'group', 'NOGRP' );
 	}
 
-	// Parse release version (software, games, etc.).
+	// Version (software, games, etc.).
 	private function parseVersion(): void
 	{
 		if ( $this->isType( 'bookware' ) )
@@ -479,7 +478,7 @@ class ReleaseParser extends ReleasePatterns
 		$this->set( 'source', $source );
 	}
 
-	// Release format/encoding.
+	// format/encoding.
 	private function parseFormat(): void
 	{
 		if ( $this->isType( 'bookware' ) ) return;
@@ -533,7 +532,6 @@ class ReleaseParser extends ReleasePatterns
 		}
 	}
 
-	// Operating system.
 	private function parseOs(): void
 	{
 		if ( $this->isType( 'bookware' ) ) return;
@@ -584,7 +582,15 @@ class ReleaseParser extends ReleasePatterns
 		) return;
 
 		$regexPattern = self::REGEX_EPISODE;
-		if ( $this->isType( 'ebook' ) || $this->isType( 'abook' ) || $this->isType( 'music' ) )
+		if (
+			(
+				$this->isType( 'ebook' ) ||
+				$this->isType( 'abook' ) ||
+				$this->isType( 'music' )
+			) &&
+			// Series-Name.S01E01.Episode.Title... = wrongfulyl parsed as music release
+			!$this->has('season')
+		)
 		{
 			$regexPattern = self::REGEX_EPISODE_OTHER;
 		}
@@ -770,6 +776,12 @@ class ReleaseParser extends ReleasePatterns
 			else if ( in_array( $this->get( 'group' ), self::GROUPS_APPS ) )
 			{
 				$type = 'App';
+			}
+			else if (
+				$this->has('episode') &&
+				$this->has('season')
+			) {
+				$type = 'TV';
 			}
 			else if (
 				!empty( $this->get( 'resolution') ) ||

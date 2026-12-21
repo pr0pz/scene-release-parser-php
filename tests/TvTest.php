@@ -269,3 +269,17 @@ test( 'TV #20 - A numbered season on a complete NTSC disc stays TV', function ()
 		->and( $parser->get( 'format' ) )->toBe( 'DVDR' )
 		->and( $parser->get( 'type' ) )->toBe( 'TV' );
 } );
+
+test( 'TV #21 - Title with hyphens wrongully parsed to MusicVideo', function () {
+	$parser = new ReleaseParser( 'Saint-Pierre.S01E10.FiNAL.FRENCH.720p.WEB.H264-HEADER', 'TV' );
+
+	expect( $parser->get('title')  )->toBe( 'Saint-Pierre')
+		->and( $parser->get( 'season' ) )->toBe( 1 )
+		->and( $parser->get( 'episode' ) )->toBe( 10 )
+		->and( $parser->get( 'format' ) )->toBe( 'h264' )
+		->and( $parser->get( 'source' ) )->toBe( 'WEB' )
+		->and( $parser->get( 'resolution' ) )->toBe( '720p' )
+		->and( $parser->get( 'flags' ) )->toBe( [ 'Final' ] )
+		->and( $parser->get( 'language' ) )->toBe( [ 'fr' => 'French' ] )
+		->and( $parser->get( 'type' ) )->toBe( 'TV' );
+} );
