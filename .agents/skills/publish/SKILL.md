@@ -1,11 +1,11 @@
 ---
 name: publish
-description: Prepare or publish a GitHub release of propz/release-parser. Use for release previews and publication requests. Show the full Conventional Commit with gitmoji and wait for approval before committing or publishing.
+description: Prepare or publish a GitHub release of propz/release-parser. Use for release previews and publication requests. Show the version tag and full commit body and wait for approval before committing or publishing.
 ---
 
 # Publish Scene Release Parser
 
-Work from the repository root. For a preview, perform steps 0–5 in a disposable copy with local tags and all intended changes, then stop. For publication, pause at step 5 for explicit approval before steps 6 and 7.
+Work from the repository root. For a preview, perform steps 0–5 in a disposable copy with the full branch history, local tags and all intended changes, then stop. For publication, pause at step 5 for explicit approval before steps 6 and 7.
 
 ## 0. Test before editing
 
@@ -13,10 +13,24 @@ Install dependencies with `composer install` if needed. Run `vendor/bin/pest --c
 
 ## 1. Choose the version
 
-- Check `git status --short --branch`, the diff, untracked files and `origin` (`pr0pz/scene-release-parser-php`). For publication, check `gh auth status`, fetch tags and confirm the intended branch (normally `main`) includes its remote tip.
-- Review all changes since the latest reachable stable `vX.Y.Z` tag, including commits, moves, staged and unstaged work. Keep unrelated work out of the release. Preserve unrelated staged changes. If scope is unclear, resolve it before committing.
-- Use an explicit user version first. Reuse an appropriate higher version already prepared in `composer.json`. Otherwise bump the last release by SemVer. Use patch for fixes and maintenance, minor for compatible features, major for breaking changes. Reset lower components. Avoid duplicate releases or bumps on retry.
-- Set `base` to the previous tag, `version` to bare `X.Y.Z`, and `tag="v$version"`. Check local and remote tags and GitHub releases for collisions before committing.
+Check `git status --short --branch`, the diff, untracked files and `origin` (`pr0pz/scene-release-parser-php`). For publication, check `gh auth status`, fetch tags and confirm the intended branch (normally `main`) includes its remote tip.
+
+Use the latest stable version tag reachable from the release branch as `base`. Include every commit since it, even with a clean working tree. Keep the existing history and prepare one release commit and one tag for the whole range.
+
+```sh
+base=$(git tag --merged HEAD --sort=-version:refname | grep -Ex 'v(0|[1-9][0-9]*)(\.(0|[1-9][0-9]*)){2}' | head -n 1)
+test -n "$base" || exit 1
+git log --reverse --oneline "refs/tags/$base..HEAD"
+git diff "refs/tags/$base" HEAD
+```
+
+- If no stable tag was found, resolve the base before continuing.
+- Review the commits together with intended local changes, including new files, moves and deletions. Preserve unrelated local work and staging.
+- Before editing metadata, compare the intended tree with the tag. Stop if there is no net change. Use the cumulative diff for SemVer, source `@version` updates and the changelog. Describe each surviving change once and omit reverted changes.
+
+Use an explicit user version first. Reuse an appropriate higher version already prepared in `composer.json`. Otherwise bump the last release by SemVer. Use patch for fixes and maintenance, minor for compatible features, major for breaking changes. Reset lower components. Avoid duplicate releases or bumps on retry.
+
+Set `version` to bare `X.Y.Z`, and `tag="v$version"`. Check local and remote tags and GitHub releases for collisions before committing.
 
 ## 2. Update metadata
 
@@ -34,7 +48,9 @@ Prepend or complete one `## X.Y.Z - YYYY-MM-DD` entry in `CHANGELOG.md` below th
 
 ## 4. Check the release and reuse its notes
 
-Stage the reviewed release paths explicitly, including new files and deletions. Use an isolated index if unrelated changes are staged. Inspect the complete staged diff, run `git diff --cached --check` and `composer validate`. Test the exact release tree in isolation if other changes are present. Rerun `vendor/bin/pest --compact --colors=never` and require all tests to pass.
+Stage the reviewed release paths explicitly, including new files and deletions. Use an isolated index if unrelated changes are staged. Inspect the release commit with `git diff --cached` and run `git diff --cached --check` and `composer validate`. Test the exact release tree in isolation if other changes are present. Rerun `vendor/bin/pest --compact --colors=never` and require all tests to pass.
+
+Verify the entire release with `git diff --cached "refs/tags/$base"` and `git diff --cached --check "refs/tags/$base"`. Confirm that the changelog covers the full range.
 
 Run each step separately and stop on any error. The helper validates the staged metadata and extracts just this version’s Markdown body. Reuse it verbatim as the commit body and GitHub release notes.
 
@@ -45,15 +61,15 @@ php .agents/skills/publish/scripts/release-notes.php "$base" "$version" > "$note
 
 ## 5. Show the complete commit message and wait
 
-Use the Conventional Commits prefix `chore(release):` followed by the 🔖 gitmoji and the version tag. For a breaking release, set `breaking='!'` below and explain the breaking change in the notes.
+Show the base tag, the count and list of commits since it (short hashes and subjects), and the local changes included in the release. Keep this overview separate from the commit message.
+
+Use only the exact version tag (`vX.Y.Z`) as the commit subject. Follow it with one blank line and the complete release notes. Describe breaking changes in the notes.
 
 ```sh
 parent=$(git rev-parse HEAD)
 tree=$(git write-tree)
 message=$(mktemp)
-breaking=''
-subject="chore(release)${breaking}: 🔖 $tag"
-printf '%s\n\n' "$subject" > "$message"
+printf '%s\n\n' "$tag" > "$message"
 cat "$notes" >> "$message"
 message_id=$(git hash-object "$message")
 cat "$message"

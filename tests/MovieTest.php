@@ -236,3 +236,11 @@ test( 'Movies #18 - DVD format joined to PAL', function () {
 
 	expect( $parser->get( 'format' ) )->toBe( 'DVDR' );
 } );
+
+test( 'Movies #19 - Fee in the title is not an episode number', function () {
+	$parser = new ReleaseParser( 'Finders.Fee.2001.PAL.COMPLETE.DVDR-T4MDVD', 'DVDR' );
+
+	expect( $parser->get( 'type' ) )->toBe( 'Movie' )
+		->and( $parser->get( 'episode' ) )->toBeNull()
+		->and( $parser->get( 'title' ) )->toBe( 'Finders Fee' );
+} );

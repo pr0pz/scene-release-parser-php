@@ -596,3 +596,19 @@ test( 'Music - Country code at the end of the artist name', function () {
 	expect( $parser->get( 'title' ) )->toBe( 'Runaways UK' )
 		->and( $parser->get( 'country' ) )->toBeNull();
 } );
+
+test( 'Music #68 - XXX as an album title before the source and year', function () {
+	$parser = new ReleaseParser( 'Danny_Brown-XXX-CD-FLAC-2011-THEVOiD', 'FLAC' );
+
+	expect( $parser->get( 'type' ) )->toBe( 'Music' )
+		->and( $parser->get( 'title_extra' ) )->toBe( 'XXX' )
+		->and( $parser->get( 'flags' ) )->toBeNull();
+} );
+
+test( 'Music #69 - XXX Radio in the show name', function () {
+	$parser = new ReleaseParser( 'Mau_P_-_XXX_Radio-SAT-05-13-2024-TALiON', 'MP3' );
+
+	expect( $parser->get( 'type' ) )->toBe( 'Music' )
+		->and( $parser->get( 'title_extra' ) )->toBe( 'XXX Radio' )
+		->and( $parser->get( 'flags' ) )->toBeNull();
+} );

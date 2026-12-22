@@ -49,3 +49,25 @@ test( 'XXX #4 - VR180 with 3630p resolution', function () {
 	expect( $parser->get( 'flags' ) )->toBe( [ 'VR180', 'XXX' ] )
 		->and( $parser->get( 'resolution' ) )->toBe( '3630p' );
 } );
+
+test( 'XXX #5 - Hyphenated imageset publisher takes precedence over music', function () {
+	$parser = new ReleaseParser( 'Met-Art.com_14.10.29.Nancy.A.Jouer.XXX.IMAGESET-FuGLi', 'XXX-iMAGESET' );
+
+	expect( $parser->get( 'type' ) )->toBe( 'XXX' )
+		->and( $parser->get( 'title' ) )->toBe( 'Met-Art.com' )
+		->and( $parser->get( 'title_extra' ) )->toBe( 'Nancy A Jouer' );
+} );
+
+test( 'XXX #6 - A year before the flag does not indicate an album', function () {
+	$parser = new ReleaseParser( 'Ddf-Cup_Com_-_Adrianna_O_2003_November_20-XXX-koCZka', 'XXX' );
+
+	expect( $parser->get( 'type' ) )->toBe( 'XXX' )
+		->and( $parser->get( 'year' ) )->toBe( 2003 );
+} );
+
+test( 'XXX #7 - Video format with a year after the flag', function () {
+	$parser = new ReleaseParser( 'Doda-XXX-PL-x264-2011-WMVA', 'XXX' );
+
+	expect( $parser->get( 'type' ) )->toBe( 'XXX' )
+		->and( $parser->get( 'format' ) )->toBe( 'x264' );
+} );

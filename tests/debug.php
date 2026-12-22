@@ -21,8 +21,8 @@ if ( ( $argv[1] ?? null ) === '--file' )
 }
 
 // php tests/debug.php [release] [section]
-$release = $argv[1] ?? 'Sub_Dub-EPs_-_Original_Masters_1993-95-2001-CHR';
-$section = $argv[2] ?? ( isset( $argv[1] ) ? '' : 'MP3' );
+$release = $argv[1] ?? 'Saint-Pierre.S01E10.FiNAL.FRENCH.720p.WEB.H264-HEADER';
+$section = $argv[2] ?? ( isset( $argv[1] ) ? '' : 'TV' );
 $parser->parse( $release, $section );
 
 echo '[Original] ' . $release . PHP_EOL;

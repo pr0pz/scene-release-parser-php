@@ -723,6 +723,8 @@ class ReleaseParser extends ReleasePatterns
 	 */
 	private function guessTypeByParsedAttributes(): string
 	{
+		if ( stripos( $this->get( 'group' ), 'anime' ) !== false ) return 'Anime';
+
 		$type = '';
 
 		// Bookware
@@ -763,6 +765,16 @@ class ReleaseParser extends ReleasePatterns
 			$this->hasAttribute( self::FLAGS_MUSIC, 'flags' )
 		)
 		{
+			// XXX can be the album title before the release year.
+			if (
+				$this->hasAttribute( 'XXX', 'flags' ) &&
+				$this->has( 'year' ) &&
+				!$this->hasAttribute( self::FORMATS_VIDEO, 'format' ) &&
+				preg_match( '/-XXX-.*' . self::REGEX_YEAR_SIMPLE . '[._)-]/i', $this->get( 'release' ) )
+			) $this->removeFlag( 'XXX' );
+
+			if ( $this->hasAttribute( [ 'XXX', 'Imageset' ], 'flags' ) ) return 'XXX';
+
 			$type = 'Music';
 
 			if (
@@ -876,10 +888,11 @@ class ReleaseParser extends ReleasePatterns
 			{
 				$type = 'MusicVideo';
 			}
-			// Probably movie if not episode and season given
+			// A TV source alone can also indicate a movie.
 			else if (
-				empty( $this->get( 'episode') ) &&
-				empty( $this->get( 'season') )
+				empty( $this->get( 'episode' ) ) &&
+				empty( $this->get( 'season' ) ) &&
+				!$this->has( 'date' )
 			)
 			{
 				$type = 'Movie';
