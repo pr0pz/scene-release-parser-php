@@ -36,7 +36,8 @@ test( 'Abook #3 - Other version of episode number (Folge 212)', function () {
 		->and( $parser->get( 'episode' ) )->toBe( 212 )
 		->and( $parser->get( 'source' ) )->toBe( 'WEB' )
 		->and( $parser->get( 'language' ) )->toBe( [ 'de' => 'German' ] )
-		->and( $parser->get( 'type' ) )->toBe( 'ABook' );
+		->and( $parser->get( 'type' ) )->toBe( 'ABook' )
+		->and( $parser->get( 'section' ) )->toBe( 'ABOOK' );
 } );
 
 test( 'Abook #4', function () {

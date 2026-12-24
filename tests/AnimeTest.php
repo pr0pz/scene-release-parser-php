@@ -76,7 +76,8 @@ test( 'Anime #6 - Mixed-case group identifies anime without a section', function
 	$parser = new ReleaseParser( 'Kokoro.Connect.E12.720p.BluRay.x264-URANiME' );
 
 	expect( $parser->get( 'type' ) )->toBe( 'Anime' )
-		->and( $parser->get( 'episode' ) )->toBe( 12 );
+		->and( $parser->get( 'episode' ) )->toBe( 12 )
+		->and( $parser->get( 'section' ) )->toBe( 'ANiME' );
 } );
 
 test( 'Anime #7 - Underscore between episode numbers', function () {
@@ -99,4 +100,11 @@ test( 'Anime #9 - Repeated E in an episode range', function () {
 
 	expect( $parser->get( 'episode' ) )->toBe( '01-04' )
 		->and( $parser->get( 'title_extra' ) )->toBeNull();
+} );
+
+test( 'Anime section survives a TV episode match', function () {
+	$parser = new ReleaseParser( 'One.Piece.Eps05-06.SVCD.Subbed-UMP', 'ANiME' );
+
+	expect( $parser->get( 'type' ) )->toBe( 'TV' )
+		->and( $parser->get( 'section' ) )->toBe( 'ANiME' );
 } );

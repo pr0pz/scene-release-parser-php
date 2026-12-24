@@ -8,7 +8,8 @@ test( 'Bookware #1', function () {
 	expect( $parser->get( 'title' ) )->toBe( 'Microsoft Azure Network Engineer-secure And Monitor Networks' )
 		->and( $parser->get( 'group' ) )->toBe( 'KNiSO' )
 		->and( $parser->get( 'source' ) )->toBe( 'PluralSight' )
-		->and( $parser->get( 'type' ) )->toBe( 'Bookware' );
+		->and( $parser->get( 'type' ) )->toBe( 'Bookware' )
+		->and( $parser->get( 'section' ) )->toBe( 'BOOKWARE-0DAY' );
 } );
 
 test( 'Bookware #2 - With language', function () {
@@ -35,5 +36,6 @@ test( 'Bookware #4 - Provider prefix without a Bookware tag', function () {
 	$parser = new ReleaseParser( 'UDEMY.Introduction.To.PHP-KNiSO' );
 
 	expect( $parser->get( 'source' ) )->toBe( 'Udemy' )
-		->and( $parser->get( 'type' ) )->toBe( 'Bookware' );
+		->and( $parser->get( 'type' ) )->toBe( 'Bookware' )
+		->and( $parser->get( 'section' ) )->toBe( 'BOOKWARE' );
 } );

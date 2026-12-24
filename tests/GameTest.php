@@ -10,7 +10,8 @@ test( 'Game #1', function () {
 		->and( $parser->get( 'flags' ) )->toBe( [ 'Incl. Crack', 'Update' ] )
 		->and( $parser->get( 'device' ) )->toBe( 'Nintendo Switch' )
 		->and( $parser->get( 'version' ) )->toBe( '1.0.0.3' )
-		->and( $parser->get( 'type' ) )->toBe( 'Game' );
+		->and( $parser->get( 'type' ) )->toBe( 'Game' )
+		->and( $parser->get( 'section' ) )->toBe( 'NSW' );
 } );
 
 test( 'Game #2 - SImple with device', function () {
@@ -43,7 +44,8 @@ test( 'Game #4', function () {
 		->and( $parser->get( 'format' ) )->toBe( 'DVDR' )
 		->and( $parser->get( 'resolution' ) )->toBe( 'PAL' )
 		->and( $parser->get( 'device' ) )->toBe( 'Nintendo WII' )
-		->and( $parser->get( 'type' ) )->toBe( 'Game' );
+		->and( $parser->get( 'type' ) )->toBe( 'Game' )
+		->and( $parser->get( 'section' ) )->toBe( 'Wii' );
 } );
 
 test( 'Game - Numbered Atari console', function () {
@@ -91,4 +93,18 @@ test( 'Game #5 - Dreamcast abbreviation DC', function () {
 		->and( $parser->get( 'flags' ) )->toBeNull()
 		->and( $parser->get( 'device' ) )->toBe( 'Sega Dreamcast' )
 		->and( $parser->get( 'type' ) )->toBe( 'Game' );
+} );
+
+test( 'Versioned game update with a section hint', function () {
+	$parser = new ReleaseParser( 'Surviving.Mars.Relaunched.Feeding.the.Future.Update.v1.1.1-RUNE', 'GAMES-DOX' );
+
+	expect( $parser->get( 'type' ) )->toBe( 'Game' )
+		->and( $parser->get( 'section' ) )->toBe( 'GAMES-DOX' );
+} );
+
+test( 'NCAA Football with a console and no matchup', function () {
+	$parser = new ReleaseParser( 'NCAA.Football.2007.USA.UMDRiP.READNFO.PSP-SUSHi', 'PSP' );
+
+	expect( $parser->get( 'type' ) )->toBe( 'Game' )
+		->and( $parser->get( 'section' ) )->toBe( 'PSP' );
 } );

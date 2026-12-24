@@ -11,7 +11,8 @@ test( 'eBook #1 - Basic with title and title extra', function () {
 		->and( $parser->get( 'year' ) )->toBe( 2012 )
 		->and( $parser->get( 'flags' ) )->toBe( [ 'Comic' ] )
 		->and( $parser->get( 'format' ) )->toBe( 'Hybrid' )
-		->and( $parser->get( 'type' ) )->toBe( 'eBook' );
+		->and( $parser->get( 'type' ) )->toBe( 'eBook' )
+		->and( $parser->get( 'section' ) )->toBe( 'EBOOK' );
 } );
 
 test( 'eBook #2 - Newspaper with date (09.28.2021) = 28.09.2021 (reformatted)', function () {

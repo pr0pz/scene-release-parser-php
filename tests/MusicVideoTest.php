@@ -46,5 +46,13 @@ test( 'MusicVideo #3 - Not a TV Show, Dont parse DAT as source', function () {
 		->and( $parser->get( 'source' ) )->toBe( 'DDC' )
 		->and( $parser->get( 'format' ) )->toBe( 'x264' )
 		->and( $parser->get( 'resolution' ) )->toBe( '720p' )
-		->and( $parser->get( 'type' ) )->toBe( 'MusicVideo' );
+		->and( $parser->get( 'type' ) )->toBe( 'MusicVideo' )
+		->and( $parser->get( 'section' ) )->toBe( 'MViD' );
+} );
+
+test( 'Music Blu-ray source takes precedence over the codec', function () {
+	$parser = new ReleaseParser( 'An.Evening.With.Il.Divo.Live.In.Barcelona.2009.720p.MBluRay.x264-TREBLE' );
+
+	expect( $parser->get( 'type' ) )->toBe( 'MusicVideo' )
+		->and( $parser->get( 'section' ) )->toBe( 'MBLURAY' );
 } );

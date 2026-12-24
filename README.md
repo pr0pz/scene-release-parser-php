@@ -34,8 +34,10 @@ $ composer require propz/release-parser
 ```php
 require_once __DIR__ . '/vendor/autoload.php';
 ```
-› Create a new ReleaseParser Class and pass the release name and (optionally) the release section (for better type parsing) as parameters;\
-› You can use the get() function to retrieve an array with all values or just target a specific value with get('name')
+› Pass the release name and an optional section hint to the constructor or `parse()`.\
+› Use `getAll()` for all attributes or `get('name')` for one attribute.
+
+`get('type')` returns the broad release type. `get('section')` returns the PreDB section derived from the final attributes and the hint. For example, a TV release can have the section `TV-WEB-HD-X264`. If no rule applies, the parser keeps the supplied section or returns `PRE` when none was supplied.
 
 __Example:__
 
@@ -48,7 +50,7 @@ require_once __DIR__ . '/vendor/autoload.php';
 $release = new \ReleaseParser\ReleaseParser( '24.S02E02.9.00.Uhr.bis.10.00.Uhr.German.DL.TV.Dubbed.DVDRip.SVCD.READ.NFO-c0nFuSed', 'tv' );
 
 // See whats inside
-print_r( $release->get() );
+print_r( $release->getAll() );
 
 => (
     [release] => 24.S02E02.9.00.Uhr.bis.10.00.Uhr.German.DL.TV.Dubbed.DVDRip.SVCD.READ.NFO-c0nFuSed
@@ -79,7 +81,9 @@ print_r( $release->get() );
             [multi] => Multilingual
         )
 
+    [country] =>
     [type] => TV
+    [section] => TV
 )
 
 // Other examples

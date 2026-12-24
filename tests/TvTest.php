@@ -26,7 +26,8 @@ test( 'TV #2 - Special season + episode pattern: S2.E07', function () {
 		->and( $parser->get( 'source' ) )->toBe( 'DVDRip' )
 		->and( $parser->get( 'format' ) )->toBe( 'SVCD' )
 		->and( $parser->get( 'language' ) )->toBe( [ 'de' => 'German' ] )
-		->and( $parser->get( 'type' ) )->toBe( 'TV' );
+		->and( $parser->get( 'type' ) )->toBe( 'TV' )
+		->and( $parser->get( 'section' ) )->toBe( 'TV' );
 } );
 
 test( 'TV #3 - Lots of numbers in title', function () {
@@ -55,7 +56,8 @@ test( 'TV #4', function () {
 		->and( $parser->get( 'source' ) )->toBe( 'HDTV' )
 		->and( $parser->get( 'format' ) )->toBe( 'h264' )
 		->and( $parser->get( 'resolution' ) )->toBe( '1080p' )
-		->and( $parser->get( 'type' ) )->toBe( 'TV' );
+		->and( $parser->get( 'type' ) )->toBe( 'TV' )
+		->and( $parser->get( 'section' ) )->toBe( 'TV-HD-X264' );
 } );
 
 test( 'TV #5 - No episode title given', function () {
@@ -70,7 +72,8 @@ test( 'TV #5 - No episode title given', function () {
 		->and( $parser->get( 'source' ) )->toBe( 'WEB' )
 		->and( $parser->get( 'format' ) )->toBe( 'x264' )
 		->and( $parser->get( 'resolution' ) )->toBe( '720p' )
-		->and( $parser->get( 'type' ) )->toBe( 'TV' );
+		->and( $parser->get( 'type' ) )->toBe( 'TV' )
+		->and( $parser->get( 'section' ) )->toBe( 'DOCU' );
 } );
 
 test( 'TV #6 - Old season + episode pattern: 2x14', function () {
@@ -99,7 +102,8 @@ test( 'TV #7 - Whole season without episode', function () {
 		->and( $parser->get( 'format' ) )->toBe( 'x264' )
 		->and( $parser->get( 'language' ) )->toBe( [ 'fr' => 'French' ] )
 		->and( $parser->get( 'country' ) )->toBe( 'US' )
-		->and( $parser->get( 'type' ) )->toBe( 'TV' );
+		->and( $parser->get( 'type' ) )->toBe( 'TV' )
+		->and( $parser->get( 'section' ) )->toBe( 'TV-WEB-X264' );
 } );
 
 test( 'TV #8 - Episode is 0 (needs dirfix but works)', function () {
@@ -178,7 +182,8 @@ test( 'TV - Episode title without a language or group', function () {
 		->and( $parser->get( 'resolution' ) )->toBe( '1080p' )
 		->and( $parser->get( 'audio' ) )->toBe( [ '10BIT', 'EAC3', '5.1' ] )
 		->and( $parser->get( 'language' ) )->toBeNull()
-		->and( $parser->get( 'type' ) )->toBe( 'TV' );
+		->and( $parser->get( 'type' ) )->toBe( 'TV' )
+		->and( $parser->get( 'section' ) )->toBe( 'TV-WEB-HD-X265' );
 } );
 
 test( 'TV #12 - rls with comma', function () {
@@ -209,7 +214,8 @@ test( 'TV #13 - Complete Disc instead of episode', function () {
 		->and( $parser->get( 'format' ) )->toBe( 'DVDR' )
 		->and( $parser->get( 'resolution' ) )->toBe( 'PAL' )
 		->and( $parser->get( 'language' ) )->toBe( [ 'de' => 'German', 'multi' => 'Multilingual' ] )
-		->and( $parser->get( 'type' ) )->toBe( 'TV' );
+		->and( $parser->get( 'type' ) )->toBe( 'TV' )
+		->and( $parser->get( 'section' ) )->toBe( 'TV-DVDR' );
 } );
 
 test( 'TV #14 - Episode pattern at beginning of release name', function () {
@@ -249,7 +255,8 @@ test( 'TV #16 - French season and flags', function () {
 		->and( $parser->get( 'flags' ) )->toBe( [ 'Subbed' ] )
 		->and( $parser->get( 'source' ) )->toBe( 'DVDRip' )
 		->and( $parser->get( 'format' ) )->toBe( 'DiVX' )
-		->and( $parser->get( 'type' ) )->toBe( 'TV' );
+		->and( $parser->get( 'type' ) )->toBe( 'TV' )
+		->and( $parser->get( 'section' ) )->toBe( 'TV-XViD' );
 } );
 
 test( 'TV #17 - Multiple episodes: 01-02', function () {
@@ -323,4 +330,25 @@ test( 'TV #22 - Dated HDTV show without a season or episode', function () {
 	expect( $parser->get( 'type' ) )->toBe( 'TV' )
 		->and( $parser->get( 'title' ) )->toBe( 'Jimmy Kimmel' )
 		->and( $parser->get( 'title_extra' ) )->toBe( 'Russell Crowe' );
+} );
+
+test( 'Complete Blu-ray disc gets a TV disc section', function () {
+	$parser = new ReleaseParser( 'Torchwood.S02.D03.COMPLETE.BLURAY-MSD' );
+
+	expect( $parser->get( 'type' ) )->toBe( 'TV' )
+		->and( $parser->get( 'section' ) )->toBe( 'TV-BLURAY' );
+} );
+
+test( 'WEB HD without a supported section codec falls back to TV-HD', function () {
+	$parser = new ReleaseParser( 'The.Kardashians.S08E04.POLISH.2160p.WEB.VP9-FLAME' );
+
+	expect( $parser->get( 'type' ) )->toBe( 'TV' )
+		->and( $parser->get( 'section' ) )->toBe( 'TV-HD' );
+} );
+
+test( 'An NHL episode containing vs remains TV', function () {
+	$parser = new ReleaseParser( 'NHL.S01E03.vs.iNTERNAL.XViD-RAS', 'TV-XViD' );
+
+	expect( $parser->get( 'type' ) )->toBe( 'TV' )
+		->and( $parser->get( 'section' ) )->toBe( 'TV-XViD' );
 } );

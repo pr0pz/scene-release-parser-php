@@ -83,7 +83,8 @@ class ReleasePatterns {
 	const REGEX_TITLE_TV = '/^' . self::REGEX_TITLE . '[._-](?:' . self::REGEX_DISC . '|' . self::REGEX_EPISODE_TV . ')/iU';
 	//const REGEX_TITLE_TV_EPISODE = '/' . self::REGEX_EPISODE_TV . '[._-](?:' . self::REGEX_TITLE . '[._\(-]+)?(?:%language%[._\)-]|%resolution%|%source%|%flags%|%format%)/iU';
 	const REGEX_TITLE_TV_EPISODE = '/' . self::REGEX_EPISODE_TV . '[._-](?:' . self::REGEX_TITLE . '[._\(-]+)?\.+/iU'; // ungreedy
-	const REGEX_TITLE_TV_DATE = '/^' . self::REGEX_TITLE . '[._\(-]+(?:%regex_date%|%year%)[._\)-]' . self::REGEX_TITLE . '?[._\(-]?(?:%language%[._\)-]|%resolution%|%source%|%flags%|%format%)/iU';
+	// Match whole metadata tags so ES in Alaves and WS in Crows stay in the title.
+	const REGEX_TITLE_TV_DATE = '/^' . self::REGEX_TITLE . '[._\(-]+(?:%regex_date%|%year%)[._\)-]' . self::REGEX_TITLE . '?[._\(-]?(?<=[._(-])(?:%language%|%resolution%|%source%|%flags%|%format%)(?=[._)-]|$)/iU';
 	// Good for XXX paysite releases
 	const REGEX_TITLE_XXX = '/^' . self::REGEX_TITLE . '[._\(-]+(?:%year%|%language%[._\)-]|%flags%)/iU';
 	//const REGEX_TITLE_XXX_DATE = '/^' . self::REGEX_TITLE . '[._-](?:\d+\.){3}' . self::REGEX_TITLE . '[._-](?:xxx|%language%)/iU';
@@ -123,6 +124,41 @@ class ReleasePatterns {
 		'XXX' => [ 'xxx', 'imgset', 'imageset', 'paysite' ],
 		// Movie Sections
 		'Movie' => [ 'movie', '(?!tv).*26[45]', 'bluray', 'dvdr', 'xvid', 'divx' ],
+	];
+
+	// Map parsed attributes to PreDB section names.
+	protected const SECTION_HD = [
+		'720p', '1080i', '1080p', '1920p', '2160p', '2700p', '2880p', '3072p', '3160p', '3600p', '4320p',
+	];
+	protected const SECTION_FORMATS = [
+		'MDVDR' => 'MDVDR', 'DVDR' => 'DVDR', 'MViD' => 'MViD', 'FLAC' => 'FLAC', 'MP3' => 'MP3', 'AVC' => 'AVC',
+		'DiVX' => 'XViD', 'XViD' => 'XViD', 'VCD' => 'VCD', 'CVCD' => 'VCD', 'CVD' => 'SVCD', 'SVCD' => 'SVCD',
+		'Bluray' => 'BLURAY', 'MBluray' => 'MBLURAY',
+		'x264' => 'X264', 'h264' => 'X264', 'x265' => 'X265', 'h265' => 'X265', 'HEVC' => 'X265',
+	];
+	protected const SECTION_SOURCES = [
+		'MDVDR' => 'MDVDR', 'Bluray' => 'BLURAY', 'MBluray' => 'MBLURAY',
+		'LP' => 'ViNYL', 'Maxi Single' => 'ViNYL', 'VLS' => 'ViNYL', 'Vinyl' => 'ViNYL',
+		'Amazon' => 'WEB', 'Amazon Freevee' => 'WEB', 'ATVP' => 'WEB', 'BBC iPlayer' => 'WEB', 'BookMyShow' => 'WEB',
+		'Crave' => 'WEB', 'Crunchyroll' => 'WEB', 'DC Universe' => 'WEB', 'DD' => 'WEB', 'DDC' => 'WEB',
+		'Disney Plus' => 'WEB', 'Discovery Plus' => 'WEB', 'Google Play' => 'WEB', 'HBO Max' => 'WEB', 'HLS' => 'WEB',
+		'Hotstar' => 'WEB', 'Hulu' => 'WEB', 'iTunes' => 'WEB', 'Lionsgate Play' => 'WEB', 'Movies Anywhere' => 'WEB',
+		'MTV Networks' => 'WEB', 'Mubi' => 'WEB', 'Netflix' => 'WEB', 'Paramount Plus' => 'WEB', 'Peacock' => 'WEB',
+		'Showtime' => 'WEB', 'Stan' => 'WEB', 'Stream' => 'WEB', 'Starz' => 'WEB', 'VODRip' => 'WEB',
+		'Web Single' => 'WEB', 'WEB' => 'WEB', 'WOW tv' => 'WEB', 'YouTube Red' => 'WEB',
+	];
+	protected const SECTION_DEVICES = [
+		'Nintendo DS' => 'NDS', 'Nintendo 3DS' => '3DS', 'Nintendo GameBoy' => 'GBC', 'Nintendo GameBoy Color' => 'GBC',
+		'Nintendo GameBoy Advanced' => 'GBA', 'Nintendo Gamecube' => 'NGC', 'Nintendo Switch' => 'NSW',
+		'Nintendo WII' => 'Wii', 'Nintendo WII-U' => 'Wii', 'Nokia N-Gage' => 'APPS-MOBiLE',
+		'Playstation' => 'PSX', 'Playstation 2' => 'PS2', 'Playstation 3' => 'PS3', 'Playstation 4' => 'PS4',
+		'Playstation 5' => 'PS5', 'Playstation Portable' => 'PSP', 'Playstation Vita' => 'PSV',
+		'Microsoft Xbox' => 'XBOX', 'Microsoft Xbox One' => 'XBOX', 'Microsoft Xbox360' => 'XBOX', 'Sega Dreamcast' => 'DC',
+		'Nintendo Entertainment System' => 'GAMES-NiNTENDO', 'Nintendo iQue Player' => 'GAMES-NiNTENDO',
+		'Super Nintendo Entertainment System' => 'GAMES-NiNTENDO',
+		'3DO' => 'GAMES-CONSOLE', 'Bandai WonderSwan Color' => 'GAMES-CONSOLE', 'Sega Mega CD' => 'GAMES-CONSOLE',
+		'Sega Mega Drive' => 'GAMES-CONSOLE', 'Sega Saturn' => 'GAMES-CONSOLE', 'Tiger Telematics Gizmondo' => 'GAMES-CONSOLE',
+		'VTech V.Flash' => 'GAMES-CONSOLE',
 	];
 
 	// Video/Audio source patterns
@@ -657,27 +693,32 @@ class ReleasePatterns {
 		12 => 'D[ei][cz]i?emb[er][er]|Dec'
 	];
 
+	// A competition year or a season spanning two years.
+	// Keep the full range even in the ungreedy title pattern.
+	protected const REGEX_SPORTS_SEASON = '\d{4}(?:-(?:\d{4}|\d{2}))?+';
+
 	// All different Sports
 	const SPORTS = [
 		// Football
 		'a-league',			// Australia
 		'Allsvenskan\.(U\d+\.)?\d{4}',		// Sweden
-		'Premier.?League',	// England (also darts)
-		'La.?Liga.(santander.)?\d{2,4}',	// Spain
+		'(?:Fussball.Barclays.)?Premier.?League',	// England (also darts)
+		'(?:Fussball.)?La.?Liga.(?:(?:Santander|EA.Sports|Hypermotion).)?(?:' . self::REGEX_SPORTS_SEASON . '|\d{2,4})', // Spain
 		'Joan.Gamper.Trophy',				// Spain (Barcelona)
 		'Copa.del.rey',						// Spain Cup
 		'Supercopa',						// Spain
-		'(?:fussball.\d.|\d.)?Bundesliga\.\d{4}',	// Germany
+		'(?:Fussball.)?(?:\d.|Frauen[._-])?Bundesliga\.(?:' . self::REGEX_SPORTS_SEASON . '|' . self::REGEX_DATE . ')', // Germany
 		'Fussball.Laenderspiel.\d+', // German international friendly
 		'Fussball.dfl.supercup', 	// German international friendly
-		'dfb.pokal.\d{4}',			// Germany Cup
+		'(?:Fussball.)?DFB.Pokal.(?:' . self::REGEX_SPORTS_SEASON . '|' . self::REGEX_DATE . '|\d.Runde|(?:Achtel|Viertel|Halb)?finale)', // Germany Cup
 		'Eredivisie',		// Netherlands
 		'Ligue.?1',					// France
 		'Coupe.De.France.\d{2,4}',	// France Cup
-		'Serie.?A',			// Italy
+		'(?:Fussball.)?Serie.?A',			// Italy
 		'Coppa.Italia',		// Italy Cup
-		'Suppercoppa',		// Italy
+		'Sup{1,2}ercoppa',	// Italy
 		'FA.?Cup',			// England
+		'FA.(?:Youth.Cup|Community.Shield|Premier.League).\d{4}',
 		'(?:fussball.)?EPL',					// England
 		'EFL\d?.(?:\d{1,4}|cup|championship)',	// England
 		'B?WSL',			// England women
@@ -688,13 +729,16 @@ class ReleasePatterns {
 		'Fodbold',			// Denmark
 		'MLS.\d{4}',		// USA
 		'NWSL.\d{4}',		// USA women
+		'USL.(?:Championship|League.One).\d{4}',
 		'CSL.\\d+',			// China
-		'fifa.(?:world.cup|fotbolls|futsal|wm|U\d+).\d{4}', // International
-		'fifa.(?:world.cup.(?:U\d+.)?)?womens.\d{4}',		// International women
+		'(?:Fussball.)?fifa.(?:fotbolls(?:.VM)?|futsal|(?:Frauen.)?wm|weltmeisterschaft|vm|mundial|U\d+(?:.wm)?).\d{4}', // International
+		'fifa.(?:world.cup.(?:U\d+.)?)?womens.\d{4}',
+		'fifa.(?:womens.|club.|futsal.)?(?:U-?\d+.)?world.cup.\d{4}',
+		'international.(?:champions.cup|friendly(?:.football)?).\d{4}',
 		'(?:international.(?:friendly.)?)?football.(?:australia|womens|sydney|friendly|ligue1|serie.a|uefa|conference|league)', // International
 		'womens.international',
-		'(?:womens.)?UEFA.(champions|cl|cup|euro|europa|super.?cup|Bajnokok|european|pokal|futsal|el|under\d+|u\d+|womens|em|youth.league|\d{4})', // European
-		'UCL.\d+',			// UEFA Champions League
+		'(?:(?:womens|Fussball).)?UEFA.(champions|cl|cup|euro|eurocopa|europa|nations.league|super.?cup|Bajnokok|european|pokal|futsal|el|under\d+|u\d+|womens|em|youth.league|\d{4})', // European
+		'UCL.\d+(?:-\d{4})?', 'Champions.League.' . self::REGEX_SPORTS_SEASON,
 		'UEL.\d{4}', 'Europa.league', // UEFA Europa league
 		'concacaf',			// North and Middle America
 		'conmebol',			// South America
@@ -704,7 +748,7 @@ class ReleasePatterns {
 		'afc.asian',		// Asian
 		'match.of.the.day', 'pre.season.friendly',	// Misc football
 		// Racing
-		'Formul[ae].?[1234E].\d{4}', 'Formel.?[1234E].\d{4}', '(?:british.)?F\d.\d{4}.Grosser',
+		'Formul[ae].?[1234E].\d{4}(?:x\d{2}|\d{4})?', 'Formel.?[1234E].\d{4}', '(?:british.)?F\d.\d{4}.(?:Grosser|GP|Testfahrten)',
 		'Superleague.Formula', 'Nascar.(?:cup|truck|xfinity|monster|raceday|camping|america|sprint|nextel|busch|\d{4})', '(?:ntt.)?Indycar\.(series|racing|\d{4})',
 		'DTM.(\d{2,4}|spa|lauszitzring|gp\d+|\d+.lauf)', // Deutsche Tourenwagen Masters
 		'DTC.\d{4}', // Danish Touringcar Championship
@@ -724,14 +768,17 @@ class ReleasePatterns {
 		'tour.de.france.(?:femmes.)?\d{4}.stage.?\d+', // France
 		'UCI',	// International
 		// Rugby
-		'(?:premiership.)?rugby.(?:cup.)?\d{4}',
+		'(?:(?:premiership|super|six.nations).)?rugby.(?:cup.|womens.)?\d{4}',
+		'rugby.(?:super.rugby|super.league|itm.cup|international).\d{4}',
 		'(?:Super.|six.?nations.)?rugby.(world.cup|championship|pacific|aupiki|league.(?:test.match|anzak|challenge|nsw|four|toyota|trans|state|super|womens|international|world|\d{4}))',
 		'International.rugby',
 		'IPL.\d{4}',		 // India
 		'NRL.(\d{4}|state)', // Australasian
 		// Basketball
-		'NBA.(?:\d{4}.)?(?:East|eastern|West|western|Finals|playoffs|\d{2}.\d{2})',
-		'WNBA.\d{4}',	// USA women
+		'NBA.(?:\d{4}.)?(?:East|eastern|West|western|Finals|playoffs|summer.league|all.star|\d{2}.\d{2})',
+		'NBA.(?:action|fastbreak|preseason).' . self::REGEX_DATE,
+		'WNBA.(?:\d{4}|finals|playoffs)',	// USA women
+		'NBL.(?:finals.)?' . self::REGEX_SPORTS_SEASON,
 		'Eurocup',		// Europe
 		'Euroleague',
 		'WNBL',			// Australia women
@@ -740,22 +787,34 @@ class ReleasePatterns {
 		'T20', 'BBL.\d{4}', 'ICC.Cricket',
 		// American Football
 		'NFL',
+		// Australian football
+		'AFLW?\.\d{4}',
+		// Matchups without a leading date. League names alone can also identify games.
+		'(?:NBA|NHL|WTA|NCAA|SHL|Hockeyallsvenskan|USL)\.(?!S\d+E\d+\.)[\w.-]+\.vs',
 		// Wrestle
 		'wwe',
+		'iMPACT.Wrestling', '(?:TNA.iMPACT.(?:Wrestling.)?|CZW.)(?:\d{6}|' . self::REGEX_DATE . ')',
 		'aew.(?:collision|dynamite|dark|rampage)', 'New.Japan.Pro.Wrestling', 'NJPW', 'Game.changer.wrestling',
 		// Fighting
 		'(hbo.|uk.|frank.warren.)?boxing.\d{4}.\d{2}.\d{2}', 'Grand.Sumo', 'UFC.(\d+|on.(?:espn|abc|fo?x|fuel|versus)|fight.night)', 'showtime.championship.boxing', 'Bellator.(?:fighting|\d{2,4})', 'KSW[._-]\d{2,4}', 'Cage[.](?:fury|warriors)[.]\d{2,4}', 'PFL.\d{4}', 'Invicta.fc', 'Enfusion(?:[.]ece|[.]live)?[.]\d{2,4}',
 		// Icehockey
-		'NHL\.(?:\d{4}|stanley.cup|playoffs|all.stars?|pre.?season|awards)',
+		'NHL\.(?:\d{4}|stanley.cup|playoffs|all.stars?|pre.?season|awards|global.series)',
+		'(?:NHL|AHL|KHL)\.' . self::REGEX_DATE,
+		'(?:SHL|CHL|Hockeyallsvenskan|Tipsport.(?:Extraliga|ELH))\.(?:\d{8}|' . self::REGEX_SPORTS_SEASON . ')',
+		'Ishockey.J?VM.\d{4}',
 		'Elitserien', 	// Swedish icehockey
 		'IIHF', // International Icehoceky
+		// Handball
+		'EHF.(?:champions.league|european.league|euro|W?CL|cup)',
+		'IHF.(?:world.)?mens.handball',
 		// Baseball
 		'MLB.(?:\d{4}|spring|(?:world|championship|division).series|pre.?season|playoffs|ws|alcs|wild.card)',
 		// Olympics
 		'(\w+.)?(?:winter|summer).(paralympics|olympics)',
 		'\w+.(paralympics|olympics)',
 		// Tennis
-		'wimbledon.(?:tennis.)?\d{4}', 'us.open.\d{4}', '([aw]tp.|wta.)french.open(?:.tennis)?.\d{4}', 'australian.open', 'WTA.\d{4}',
+		'(?:(?:tennis|[AW]TP|WTA).)?(?:wimbledon|us.open|french.open)(?:.tennis)?.\d{4}',
+		'(?:(?:tennis|ATP|WTA).)?australian.open', 'WTA.\d{4}',
 		// Pool
 		'[[:alnum:]]+.open.pool.championship.\d{4}',
 		'world.pool.masters',
@@ -764,7 +823,7 @@ class ReleasePatterns {
 		'Biathlon.(?:\d{4}|WC|VM|EM|Weltcup|world)',
 		'^pdc[.](?:.*darts|players.championship)', // Darts
 		// eSports
-		'LPL.PRO',
+		'LPL.PRO', 'eSport.eSuperliga.\d{4}',
 		// World cup of whatever
 		'World.cup'
 	];

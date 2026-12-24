@@ -12,7 +12,8 @@ test( 'Movies #1', function () {
 		->and( $parser->get( 'source' ) )->toBe( 'Telesync' )
 		->and( $parser->get( 'format' ) )->toBe( 'VCD' )
 		->and( $parser->get( 'language' ) )->toBe( [ 'de' => 'German' ] )
-		->and( $parser->get( 'type' ) )->toBe( 'Movie' );
+		->and( $parser->get( 'type' ) )->toBe( 'Movie' )
+		->and( $parser->get( 'section' ) )->toBe( 'VCD' );
 } );
 
 test( 'Movies #2', function () {
@@ -51,7 +52,8 @@ test( 'Movies #4', function () {
 		->and( $parser->get( 'resolution' ) )->toBe( '1080p' )
 		->and( $parser->get( 'audio' ) )->toBe( 'AC3D' )
 		->and( $parser->get( 'language' ) )->toBe( [ 'de' => 'German', 'multi' => 'Multilingual' ] )
-		->and( $parser->get( 'type' ) )->toBe( 'Movie' );
+		->and( $parser->get( 'type' ) )->toBe( 'Movie' )
+		->and( $parser->get( 'section' ) )->toBe( 'X264-HD' );
 } );
 
 test( 'Movies #5 - Version in name: falsely parsing a version', function () {
@@ -95,7 +97,8 @@ test( 'Movies #7 - lots of flags', function () {
 		->and( $parser->get( 'resolution' ) )->toBe( '2160p' )
 		->and( $parser->get( 'audio' ) )->toBe( 'Dolby trueHD' )
 		->and( $parser->get( 'language' ) )->toBe( [ 'de' => 'German', 'multi' => 'Multilingual' ] )
-		->and( $parser->get( 'type' ) )->toBe( 'Movie' );
+		->and( $parser->get( 'type' ) )->toBe( 'Movie' )
+		->and( $parser->get( 'section' ) )->toBe( 'X265-HD' );
 } );
 
 test( 'Movies #8 - Multiple Audio', function () {
@@ -167,7 +170,8 @@ test( 'Movies #12 - Flags in title, dont parse episode', function () {
 		->and( $parser->get( 'format' ) )->toBe( 'AVC' )
 		->and( $parser->get( 'resolution' ) )->toBe( '1080p' )
 		->and( $parser->get( 'language' ) )->toBe( [ 'de' => 'German', 'multi' => 'Multilingual' ] )
-		->and( $parser->get( 'type' ) )->toBe( 'Movie' );
+		->and( $parser->get( 'type' ) )->toBe( 'Movie' )
+		->and( $parser->get( 'section' ) )->toBe( 'BLURAY-AVC' );
 } );
 
 test( 'Movies #13 - Special char in title', function () {
@@ -180,7 +184,8 @@ test( 'Movies #13 - Special char in title', function () {
 		->and( $parser->get( 'format' ) )->toBe( 'DVDR' )
 		->and( $parser->get( 'resolution' ) )->toBe( 'NTSC' )
 		->and( $parser->get( 'language' ) )->toBe( [ 'multi' => 'Multilingual' ] )
-		->and( $parser->get( 'type' ) )->toBe( 'Movie' );
+		->and( $parser->get( 'type' ) )->toBe( 'Movie' )
+		->and( $parser->get( 'section' ) )->toBe( 'DVDR' );
 } );
 
 test( 'Movies #14 - Don\'t falsely parse season', function () {
@@ -208,7 +213,8 @@ test( 'Movies #15 - Don\'t falsely parse movie as tv show + special group chars'
 		->and( $parser->get( 'source' ) )->toBe( 'Hulu' )
 		->and( $parser->get( 'resolution' ) )->toBe( '1080p' )
 		->and( $parser->get( 'audio' ) )->toBe( [ 'Dolby Digital Plus', '5.1' ] )
-		->and( $parser->get( 'type' ) )->toBe( 'Movie' );
+		->and( $parser->get( 'type' ) )->toBe( 'Movie' )
+		->and( $parser->get( 'section' ) )->toBe( 'MOViES-HD' );
 } );
 
 test( 'Movies #16 - Hyphenated movie title mistaken for a music video (issue #13)', function () {
@@ -243,4 +249,25 @@ test( 'Movies #19 - Fee in the title is not an episode number', function () {
 	expect( $parser->get( 'type' ) )->toBe( 'Movie' )
 		->and( $parser->get( 'episode' ) )->toBeNull()
 		->and( $parser->get( 'title' ) )->toBe( 'Finders Fee' );
+} );
+
+test( 'Subpack without a video format or HD resolution', function () {
+	$parser = new ReleaseParser( '007.Die.Another.Day.DVDRip.SUBPACK-FIXRUS' );
+
+	expect( $parser->get( 'type' ) )->toBe( 'Movie' )
+		->and( $parser->get( 'section' ) )->toBe( 'SUBPACK' );
+} );
+
+test( 'Trailer flag takes precedence over SVCD', function () {
+	$parser = new ReleaseParser( 'Hollywood.Homicide.TRAiLER.SVCD-KEBAB' );
+
+	expect( $parser->get( 'type' ) )->toBe( 'Movie' )
+		->and( $parser->get( 'section' ) )->toBe( 'TRAiLER' );
+} );
+
+test( 'A movie year after F1 does not identify a race', function () {
+	$parser = new ReleaseParser( 'F1.2025.German.DL.2160p.UHD.BluRay.x265-VoV', 'X265-HD' );
+
+	expect( $parser->get( 'type' ) )->toBe( 'Movie' )
+		->and( $parser->get( 'section' ) )->toBe( 'X265-HD' );
 } );

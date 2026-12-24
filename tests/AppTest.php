@@ -20,7 +20,8 @@ test( 'Apps #2', function () {
 		->and( $parser->get( 'flags' ) )->toBe( [ 'KEYGEN' ] )
 		->and( $parser->get( 'os' ) )->toBe( 'Windows' )
 		->and( $parser->get( 'version' ) )->toBe( '1.8.1.2082' )
-		->and( $parser->get( 'type' ) )->toBe( 'App' );
+		->and( $parser->get( 'type' ) )->toBe( 'App' )
+		->and( $parser->get( 'section' ) )->toBe( 'APPS' );
 } );
 
 test( 'Apps #3', function () {
@@ -30,7 +31,8 @@ test( 'Apps #3', function () {
 		->and( $parser->get( 'group' ) )->toBe( 'ANOMALY' )
 		->and( $parser->get( 'flags' ) )->toBe( [ 'Update' ] )
 		->and( $parser->get( 'version' ) )->toBe( '1.03' )
-		->and( $parser->get( 'type' ) )->toBe( 'Game' );
+		->and( $parser->get( 'type' ) )->toBe( 'Game' )
+		->and( $parser->get( 'section' ) )->toBe( 'GAMES-0DAY' );
 } );
 
 test( 'Apps #4', function () {
@@ -86,7 +88,8 @@ test( 'Apps #8 - Symbian App - dont falsely parse episode and season', function 
 		->and( $parser->get( 'device' ) )->toBe( 'Nokia N-Gage' )
 		->and( $parser->get( 'os' ) )->toBe( 'Symbian' )
 		->and( $parser->get( 'version' ) )->toBe( '1.v1' )
-		->and( $parser->get( 'type' ) )->toBe( 'App' );
+		->and( $parser->get( 'type' ) )->toBe( 'App' )
+		->and( $parser->get( 'section' ) )->toBe( 'APPS-MOBiLE' );
 } );
 
 test( 'Apps #9 - Win stuff', function () {
@@ -99,4 +102,25 @@ test( 'Apps #9 - Win stuff', function () {
 		->and( $parser->get( 'os' ) )->toBe( 'Windows' )
 		->and( $parser->get( 'version' ) )->toBe( '1.2' )
 		->and( $parser->get( 'type' ) )->toBe( 'App' );
+} );
+
+test( 'App section retains the 0day hint', function () {
+	$parser = new ReleaseParser( 'ElectraSoft.32bit.Email.Broadcaster.v25.10.31.Incl.Keygen-RLTS', 'APPS-0DAY' );
+
+	expect( $parser->get( 'type' ) )->toBe( 'App' )
+		->and( $parser->get( 'section' ) )->toBe( 'APPS-0DAY' );
+} );
+
+test( 'Mobile OS selects the mobile section without a device', function () {
+	$parser = new ReleaseParser( 'Duolingo.Language.Lessons.v6.67.ANDROiD-rGPDA' );
+
+	expect( $parser->get( 'type' ) )->toBe( 'App' )
+		->and( $parser->get( 'section' ) )->toBe( 'APPS-MOBiLE' );
+} );
+
+test( 'Cover flag takes precedence over the app type', function () {
+	$parser = new ReleaseParser( 'SF.CD-Cover.v2.01.Win9xNT.Registered-TRPS' );
+
+	expect( $parser->get( 'type' ) )->toBe( 'App' )
+		->and( $parser->get( 'section' ) )->toBe( 'COVERS' );
 } );

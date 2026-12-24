@@ -12,7 +12,8 @@ test( 'XXX #1 - Website/Publisher + Date + Title', function () {
 		->and( $parser->get( 'date' ) )->toBeInstanceOf( DateTime::class )
 		->and( $parser->get( 'date' )->format( 'd.m.Y' ) )->toBe( '12.10.2017' )
 		->and( $parser->get( 'flags' ) )->toBe( [ 'Imageset', 'XXX' ] )
-		->and( $parser->get( 'type' ) )->toBe( 'XXX' );
+		->and( $parser->get( 'type' ) )->toBe( 'XXX' )
+		->and( $parser->get( 'section' ) )->toBe( 'XXX-iMAGESET' );
 } );
 
 test( 'XXX #2 - XXX with episode and special flags', function () {
@@ -40,7 +41,8 @@ test( 'XXX #3 - Falsely parsing Ost as musicvideo', function () {
 		->and( $parser->get( 'source' ) )->toBeNull()
 		->and( $parser->get( 'format' ) )->toBe( 'MP4' )
 		->and( $parser->get( 'resolution' ) )->toBe( '2160p' )
-		->and( $parser->get( 'type' ) )->toBe( 'XXX' );
+		->and( $parser->get( 'type' ) )->toBe( 'XXX' )
+		->and( $parser->get( 'section' ) )->toBe( 'XXX-HD' );
 } );
 
 test( 'XXX #4 - VR180 with 3630p resolution', function () {
@@ -70,4 +72,11 @@ test( 'XXX #7 - Video format with a year after the flag', function () {
 
 	expect( $parser->get( 'type' ) )->toBe( 'XXX' )
 		->and( $parser->get( 'format' ) )->toBe( 'x264' );
+} );
+
+test( 'Complete DVD takes precedence over the generic section', function () {
+	$parser = new ReleaseParser( 'Black.DiSC3.XXX.COMPLETE.PAL.DVDR-LOVEXXX' );
+
+	expect( $parser->get( 'type' ) )->toBe( 'XXX' )
+		->and( $parser->get( 'section' ) )->toBe( 'XXX-COMPLETE' );
 } );

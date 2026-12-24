@@ -35,6 +35,7 @@ class ReleaseParser extends ReleasePatterns
 		'language'		=> null, // Array with language code as key and name as value (in english)
 		'country'		=> null, // Release country
 		'type'			=> null,
+		'section'		=> null, // PreDB section
 	];
 
 	public function __construct( string $release = '', string $section = '' )
@@ -78,6 +79,7 @@ class ReleaseParser extends ReleasePatterns
 		$this->parseTitle();			// Title and extra title
 		$this->parseCountry();			// Parses Release country
 		$this->cleanupAttributes();		// Clean up unneeded and falsely parsed attributes
+		$this->set( 'section', $this->parseSection( $section ) );
 		return $this;
 	}
 
@@ -178,6 +180,11 @@ class ReleaseParser extends ReleasePatterns
 	{
 		$languageCodes = [];
 		$release = $this->get( 'release' );
+
+		// In match titles, phrases like "Octavos.De.Final" precede the language tags.
+		$versus = stripos( $release, '.vs.' );
+		if ( $versus !== false && $this->isType( 'sports' ) )
+			$release = substr( $release, $versus );
 
 		// Search and replace pattern in regex pattern for better matching
 		$regexPattern = $this->cleanupPattern( $release, self::REGEX_LANGUAGE, [ 'audio', 'device', 'flags', 'format', 'group', 'os', 'resolution', 'source', 'year' ] );
@@ -474,6 +481,10 @@ class ReleaseParser extends ReleasePatterns
 
 		if ( empty( $source ) ) return;
 
+		// In a matchup, Stan can be a player's first name before the actual source.
+		if ( is_array( $source ) && $source[0] === 'Stan' && stripos( $this->get( 'release' ), '.vs.' ) !== false && $this->isType( 'sports' ) )
+			array_shift( $source );
+
 		// Only one source allowed, so get first parsed occurence (should be the right one)
 		$source = is_array( $source ) ? reset( $source ) : $source;
 		$this->set( 'source', $source );
@@ -736,6 +747,12 @@ class ReleaseParser extends ReleasePatterns
 		else if ( $this->isType( 'sports' ) )
 		{
 			$type = 'Sports';
+			$release = $this->get( 'release' );
+			$match = stripos( $release, '.vs.' ) !== false;
+
+			// NSW is also a team abbreviation in rugby broadcasts.
+			if ( $match && $this->get( 'device' ) === 'Nintendo Switch' && $this->hasAttribute( self::FORMATS_VIDEO, 'format' ) )
+				$this->set( 'device', null );
 
 			if (
 				!empty( $this->get( 'device' ) ) ||
@@ -746,6 +763,14 @@ class ReleaseParser extends ReleasePatterns
 			)
 			{
 				$type = 'Game';
+			}
+			else
+			{
+				// Round and club names can otherwise truncate the match title.
+				if ( stripos( $release, '.Final.' ) !== false ) $this->removeFlag( 'Final' );
+				if ( $match && stripos( $release, '.St.' ) !== false ) $this->removeFlag( 'Subbed' );
+				if ( $match && stripos( $release, '.HC.' ) !== false ) $this->removeFlag( 'Hardcoded Subtitles' );
+				if ( stripos( $release, '.VR.vs.' ) !== false ) $this->removeFlag( 'VR' );
 			}
 		}
 		// Font related flags
@@ -979,6 +1004,111 @@ class ReleaseParser extends ReleasePatterns
 		return '';
 	}
 
+	/**
+	 * Derive the PreDB section from the final attributes and the original section hint.
+	 */
+	private function parseSection( string $section ): string
+	{
+		$type = $this->get( 'type' );
+		$group = $this->get( 'group' );
+		$format = self::SECTION_FORMATS[ $this->get( 'format' ) ?? '' ] ?? '';
+		$source = self::SECTION_SOURCES[ $this->get( 'source' ) ?? '' ] ?? '';
+		$device = self::SECTION_DEVICES[ $this->get( 'device' ) ?? '' ] ?? '';
+		$hd = in_array( $this->get( 'resolution' ), self::SECTION_HD, true ) ? '-HD' : '';
+		$zeroDay = stripos( $section, '0day' ) !== false;
+
+		// These flags take precedence over the release type.
+		if ( !$hd && !$format && $this->hasAttribute( 'Subpack', 'flags' ) ) return 'SUBPACK';
+		if ( $this->hasAttribute( 'Cover', 'flags' ) ) return 'COVERS';
+		if ( $this->hasAttribute( 'Trailer', 'flags' ) ) return 'TRAiLER';
+		if ( $this->hasAttribute( 'Ringtone', 'flags' ) ) return 'RiNGTONES';
+
+		if ( $type === 'ABook' || stripos( $section, 'audiobook' ) !== false || stripos( $group, 'audiobook' ) !== false )
+			return 'ABOOK';
+		if ( $type === 'eBook' ) return $this->hasAttribute( 'XXX', 'flags' ) ? 'XXX' : 'EBOOK';
+		if ( $type === 'Bookware' ) return $zeroDay ? 'BOOKWARE-0DAY' : 'BOOKWARE';
+		if ( $type === 'Font' ) return 'FONT';
+		if ( $type === 'Anime' ) return 'ANiME';
+		if ( $type === 'Sports' ) return 'SPORTS';
+
+		$complete = $this->hasAttribute( 'Complete', 'flags' );
+		$protected = $section === 'ANiME' || $section === 'DOCU';
+		$docu = $this->hasAttribute( 'Docu', 'flags' ) || stripos( $group, 'doku' ) !== false;
+		if ( $type === 'TV' && !$protected )
+		{
+			if ( $docu ) return 'DOCU';
+			if ( $format === 'DVDR' || ( $complete && $format === 'BLURAY' ) ) return 'TV-' . $format;
+			if ( $format === 'XViD' ) return 'TV-XViD';
+
+			$section = 'TV';
+			if ( $source && $source !== 'BLURAY' ) $section .= '-' . $source;
+			$section .= $hd;
+			if ( $format && !in_array( $format, [ 'VCD', 'SVCD', 'AVC', 'MP3', 'FLAC' ], true ) )
+				$section .= '-' . $format;
+
+			return match ( $section ) {
+				'TV-WEB', 'TV-X265' => 'TV',
+				'TV-WEB-HD' => 'TV-HD',
+				default => $section,
+			};
+		}
+
+		if ( $type === 'Music' )
+		{
+			$format = $format ?: 'MP3';
+			if ( $source && ( $format === 'MP3' || $format === 'FLAC' ) ) return $format . '-' . $source;
+			return $format;
+		}
+
+		$musicDisc = [ 'MBLURAY', 'MDVDR' ];
+		if ( $type === 'MusicVideo' || in_array( $format, $musicDisc, true ) || in_array( $source, $musicDisc, true ) )
+		{
+			if ( in_array( $format, $musicDisc, true ) ) return $format;
+			if ( $format === 'BLURAY' || $format === 'DVDR' ) return 'M' . $format;
+			return in_array( $source, $musicDisc, true ) ? $source : 'MViD';
+		}
+
+		if ( $type === 'XXX' )
+		{
+			if ( $zeroDay ) return 'XXX-0DAY';
+			if ( $this->hasAttribute( 'Imageset', 'flags' ) ) return 'XXX-iMAGESET';
+			if ( ( $complete && $format ) || $format === 'BLURAY' || $format === 'DVDR' ) return 'XXX-COMPLETE';
+			return 'XXX' . $hd;
+		}
+
+		if ( $type === 'Game' || $type === 'App' )
+		{
+			if ( $device ) return $device;
+			if ( $type === 'Game' )
+			{
+				if ( $zeroDay ) return 'GAMES-0DAY';
+				if ( $section && stripos( $this->get( 'release' ), $section ) === false && !empty( $this->get( 'version' ) ) )
+					return 'GAMES-DOX';
+				return 'GAMES';
+			}
+
+			if ( !$zeroDay && str_contains( $section, 'GAMES' ) ) return $section;
+			if ( in_array( $this->get( 'os' ), [ 'Android', 'BlackBerry', 'iOS', 'PalmOS', 'Symbian', 'WebOS' ], true ) )
+				return 'APPS-MOBiLE';
+			return $zeroDay ? 'APPS-0DAY' : 'APPS';
+		}
+
+		if ( $type === 'Movie' && !$protected )
+		{
+			if ( $docu ) return 'DOCU';
+			if ( $format === 'BLURAY' ) return $hd ? ( $section ?: 'PRE' ) : 'BLURAY';
+			if ( in_array( $format, [ 'DVDR', 'VCD', 'SVCD', 'XViD' ], true ) )
+				return $section === 'VCD' ? 'VCD' : $format;
+			if ( $device ) return $device;
+			if ( $format === 'AVC' ) return 'BLURAY-AVC';
+			if ( ( $complete || !$format ) && $source === 'BLURAY' && !$hd ) return 'BLURAY';
+			if ( $format && $format !== 'MP3' && $format !== 'FLAC' ) return $format . $hd;
+			if ( $source || $format ) return 'MOViES' . $hd;
+		}
+
+		return $section ?: 'PRE';
+	}
+
 	private function parseEpisodeTitle( string $release, string $type ): string
 	{
 		$attributes = $type === 'anime'
@@ -1152,11 +1282,9 @@ class ReleaseParser extends ReleasePatterns
 				$regexPattern = self::REGEX_TITLE_TV;
 				$regexUsed = 'REGEX_TITLE_TV';
 
-				// Only needed here for releases that have episodes
-				// Maybe year is before episode and have to be removed
-				$release_name_no_year = $this->cleanup( $releaseNameCleaned, [ 'disc', 'format', 'year' ] );
-
-				// Match title
+				// Remove groups like T0nK4 before cleanup replaces the group separator.
+				$episodeTitle = $type === 'sports' ? preg_replace( self::REGEX_GROUP, '', $releaseNameCleaned ) : $releaseNameCleaned;
+				$release_name_no_year = $this->cleanup( $episodeTitle, [ 'disc', 'format', 'year' ] );
 				preg_match( $regexPattern, $release_name_no_year, $matches );
 
 				// Check for matches with regex title tv
@@ -1192,6 +1320,10 @@ class ReleaseParser extends ReleasePatterns
 					// Setup regex pattern
 					$regexPattern = self::REGEX_TITLE_TV_DATE;
 					$regexUsed = 'REGEX_TITLE_TV_DATE';
+
+					// Split at the whole competition season, including the second year.
+					if ( $type === 'sports' && $this->has( 'year' ) && !$this->has( 'date' ) )
+						$regexPattern = str_replace( '%year%', self::REGEX_SPORTS_SEASON, $regexPattern );
 
 					// Search and replace pattern in regex pattern for better matching
 					$regexPattern = $this->cleanupPattern( $this->get('release'), $regexPattern, [ 'flags', 'format', 'language', 'resolution', 'source', 'regex_date', 'year' ] );

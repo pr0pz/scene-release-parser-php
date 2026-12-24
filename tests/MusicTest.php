@@ -17,7 +17,8 @@ test( 'Music #2', function () {
 	expect( $parser->get( 'title' ) )->toBe( 'Zenhiser Prophet 5 FX' )
 		->and( $parser->get( 'group' ) )->toBe( 'SONiTUS' )
 		->and( $parser->get( 'format' ) )->toBe( 'WAV' )
-		->and( $parser->get( 'type' ) )->toBe( 'Music' );
+		->and( $parser->get( 'type' ) )->toBe( 'Music' )
+		->and( $parser->get( 'section' ) )->toBe( 'MP3' );
 } );
 
 test( 'Music #3', function () {
@@ -41,7 +42,8 @@ test( 'Music #4 - Web single', function () {
 		->and( $parser->get( 'year' ) )->toBe( 2023 )
 		->and( $parser->get( 'source' ) )->toBe( 'Web Single' )
 		->and( $parser->get( 'language' ) )->toBe( [ 'it' => 'Italian' ] )
-		->and( $parser->get( 'type' ) )->toBe( 'Music' );
+		->and( $parser->get( 'type' ) )->toBe( 'Music' )
+		->and( $parser->get( 'section' ) )->toBe( 'MP3-WEB' );
 } );
 
 test( 'Music #5 - Title with brackets and all lowercase', function () {
@@ -270,7 +272,8 @@ test( 'Music #26 - Hyphenated artist and vinyl size', function () {
 		->and( $parser->get( 'title_extra' ) )->toBe( 'One More Shot' )
 		->and( $parser->get( 'year' ) )->toBe( 1998 )
 		->and( $parser->get( 'source' ) )->toBe( 'Maxi Single' )
-		->and( $parser->get( 'type' ) )->toBe( 'Music' );
+		->and( $parser->get( 'type' ) )->toBe( 'Music' )
+		->and( $parser->get( 'section' ) )->toBe( 'MP3-ViNYL' );
 } );
 
 test( 'Music #27 - Hyphenated artist and subtitle', function () {
@@ -417,7 +420,8 @@ test( 'Music #47 - Audio specifications are not a date', function () {
 	expect( $parser->get( 'title' ) )->toBe( 'Pink Floyd' )
 		->and( $parser->get( 'title_extra' ) )->toBe( 'Live At Knebworth 1990-24-44' )
 		->and( $parser->get( 'date' ) )->toBeNull()
-		->and( $parser->get( 'type' ) )->toBe( 'Music' );
+		->and( $parser->get( 'type' ) )->toBe( 'Music' )
+		->and( $parser->get( 'section' ) )->toBe( 'FLAC-WEB' );
 } );
 
 test( 'Music #48 - Date between show name and station', function () {
@@ -492,7 +496,8 @@ test( 'Music #55 - Promo vinyl single followed by format and year', function () 
 	expect( $parser->get( 'title_extra' ) )->toBe( 'Track' )
 		->and( $parser->get( 'source' ) )->toBe( 'VLS' )
 		->and( $parser->get( 'flags' ) )->toBe( [ 'Promo' ] )
-		->and( $parser->get( 'format' ) )->toBe( 'FLAC' );
+		->and( $parser->get( 'format' ) )->toBe( 'FLAC' )
+		->and( $parser->get( 'section' ) )->toBe( 'FLAC-ViNYL' );
 } );
 
 test( 'Music #56 - Bit depth between single and web', function () {
@@ -611,4 +616,11 @@ test( 'Music #69 - XXX Radio in the show name', function () {
 	expect( $parser->get( 'type' ) )->toBe( 'Music' )
 		->and( $parser->get( 'title_extra' ) )->toBe( 'XXX Radio' )
 		->and( $parser->get( 'flags' ) )->toBeNull();
+} );
+
+test( 'Ringtone flag takes precedence over the music type', function () {
+	$parser = new ReleaseParser( 'projekt.pandora.dTV.3gp.mp4_RTone-AJF', 'RiNGTONES' );
+
+	expect( $parser->get( 'type' ) )->toBe( 'Music' )
+		->and( $parser->get( 'section' ) )->toBe( 'RiNGTONES' );
 } );
