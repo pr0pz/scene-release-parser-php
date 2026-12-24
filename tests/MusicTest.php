@@ -624,3 +624,13 @@ test( 'Ringtone flag takes precedence over the music type', function () {
 	expect( $parser->get( 'type' ) )->toBe( 'Music' )
 		->and( $parser->get( 'section' ) )->toBe( 'RiNGTONES' );
 } );
+
+test( 'Tape source after a title that ends in Tape', function () {
+	$parser = new ReleaseParser( 'Z_Dog_And_A.K._-_Solo_Tape-TAPE-1994-GENERiC', 'PRE' );
+
+	expect( $parser->get( 'source' ) )->toBe( 'Tape' )
+		->and( $parser->get( 'type' ) )->toBe( 'Music' )
+		->and( $parser->get( 'section' ) )->toBe( 'MP3' )
+		->and( $parser->get( 'title' ) )->toBe( 'Z Dog And A K' )
+		->and( $parser->get( 'title_extra' ) )->toBe( 'Solo Tape' );
+} );

@@ -779,7 +779,8 @@ class ReleaseParser extends ReleasePatterns
 			$type = 'Font';
 		}
 		// Abook related flags
-		else if( $this->isType( 'abook' ) )
+		else if ( $this->isType( 'abook' ) ||
+			( $this->get( 'source' ) === 'Tape' && stripos( $this->get( 'group' ), 'audiobook' ) !== false ) )
 		{
 			$type = 'ABook';
 		}

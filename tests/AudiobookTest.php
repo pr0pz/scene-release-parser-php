@@ -91,3 +91,12 @@ test( 'Abook #7 - Season and episode with episode title', function () {
 		->and( $parser->get( 'source' ) )->toBe( 'WEB' )
 		->and( $parser->get( 'type' ) )->toBe( 'ABook' );
 } );
+
+test( 'Audiobook group takes precedence over a tape source', function () {
+	$parser = new ReleaseParser( 'J.R.R._Tolkien-Reads_Excerpts-Tape-1952-FKKAuDiOBooK', 'ABOOK' );
+
+	expect( $parser->get( 'source' ) )->toBe( 'Tape' )
+		->and( $parser->get( 'type' ) )->toBe( 'ABook' )
+		->and( $parser->get( 'section' ) )->toBe( 'ABOOK' )
+		->and( $parser->get( 'title_extra' ) )->toBe( 'Reads Excerpts' );
+} );
