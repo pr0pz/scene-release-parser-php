@@ -2,6 +2,23 @@
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 1.10.0 - 2026-12-25
+
+### Added
+
+- Get the PreDB section with `get('section')` alongside the release type.
+- Recognize more sports competitions, season ranges and matchups.
+
+### Fixed
+
+- Keep team and player names intact when they resemble tags or sources.
+- Punctuate abbreviations only as whole words and avoid duplicate periods.
+- Capitalize both parts of hyphenated words in uppercase titles.
+- Recognize dated TV broadcasts and anime groups more reliably.
+- Keep episode ranges out of titles and ignore false episode markers.
+- Distinguish albums and radio shows named XXX from adult releases.
+- Recognize tape sources without cutting off titles or misclassifying audiobooks.
+
 ## 1.9.2 - 2026-12-21
 
 ### Fixed

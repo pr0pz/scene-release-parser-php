@@ -6,7 +6,7 @@ namespace ReleaseParser;
  *
  * @package ReleaseParser
  * @author Wellington Estevo
- * @version 1.9.2
+ * @version 1.10.0
  */
 
 class ReleasePatterns {
