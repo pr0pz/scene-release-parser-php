@@ -271,3 +271,11 @@ test( 'A movie year after F1 does not identify a race', function () {
 	expect( $parser->get( 'type' ) )->toBe( 'Movie' )
 		->and( $parser->get( 'section' ) )->toBe( 'X265-HD' );
 } );
+
+test( 'Norwegian is detected once PDTV identifies the HR flag', function () {
+	$parser = new ReleaseParser( 'Trondheimsreisen.2019.NORWEGiAN.HR.PDTV.x264-SKRiTT', 'TV-X264' );
+
+	expect( $parser->get( 'source' ) )->toBe( 'PDTV' )
+		->and( $parser->get( 'flags' ) )->toBe( [ 'HR' ] )
+		->and( $parser->get( 'language' ) )->toBe( [ 'no' => 'Norwegian' ] );
+} );

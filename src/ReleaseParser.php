@@ -9,11 +9,13 @@ use Exception;
  *
  * @package ReleaseParser
  * @author Wellington Estevo
- * @version 1.10.0
+ * @version 1.10.1
  */
 
 class ReleaseParser extends ReleasePatterns
 {
+	private bool $recheckFlags = false;
+
 	public array $data = [
 		'release'		=> null, // Original rls name
 		'title'			=> null, // First part of title
@@ -48,6 +50,7 @@ class ReleaseParser extends ReleasePatterns
 	{
 		if ( empty( $releaseName ) ) return $this;
 		$this->resetVars();
+		$this->recheckFlags = false;
 		$this->set( 'release', $releaseName );
 
 		// The parsing order DOES MATTER!
@@ -66,8 +69,13 @@ class ReleaseParser extends ReleasePatterns
 		$this->parseAudio();			// For Video rls: Audio format
 		$this->parseLanguage();			// Array with language code as key and name as value (in english)
 
-		$this->parseFlags();			// Flags (2nd time)
-		$this->parseLanguage();			// Language (2nd time)
+		// Only flags with metadata placeholders can change on the second pass.
+		if ( $this->recheckFlags )
+		{
+			$flags = $this->get( 'flags' );
+			$this->parseFlags();
+			if ( $flags !== $this->get( 'flags' ) ) $this->parseLanguage();
+		}
 
 		$this->parseType( $section );
 		if ( $this->get( 'type' ) === 'Music' )
@@ -186,7 +194,18 @@ class ReleaseParser extends ReleasePatterns
 		if ( $versus !== false && $this->isType( 'sports' ) )
 			$release = substr( $release, $versus );
 
-		// Search and replace pattern in regex pattern for better matching
+		// Skip the individual language checks when no tag is present.
+		static $languageTag;
+		if ( !isset( $languageTag ) )
+		{
+			$aliases = [];
+			foreach ( self::LANGUAGES as $names )
+				$aliases[] = implode( '|', (array) $names );
+
+			$languageTag = '/[._(-](?:' . implode( '|', $aliases ) . ')[._)-]/i';
+		}
+		if ( !preg_match( $languageTag, $release ) ) return;
+
 		$regexPattern = $this->cleanupPattern( $release, self::REGEX_LANGUAGE, [ 'audio', 'device', 'flags', 'format', 'group', 'os', 'resolution', 'source', 'year' ] );
 
 		// Loop all languages
@@ -479,15 +498,7 @@ class ReleaseParser extends ReleasePatterns
 			$source = $this->parseAttribute( self::SOURCE, 'source' );
 		}
 
-		if ( empty( $source ) ) return;
-
-		// In a matchup, Stan can be a player's first name before the actual source.
-		if ( is_array( $source ) && $source[0] === 'Stan' && stripos( $this->get( 'release' ), '.vs.' ) !== false && $this->isType( 'sports' ) )
-			array_shift( $source );
-
-		// Only one source allowed, so get first parsed occurence (should be the right one)
-		$source = is_array( $source ) ? reset( $source ) : $source;
-		$this->set( 'source', $source );
+		if ( !empty( $source ) ) $this->set( 'source', $source );
 	}
 
 	// format/encoding.
@@ -495,12 +506,7 @@ class ReleaseParser extends ReleasePatterns
 	{
 		if ( $this->isType( 'bookware' ) ) return;
 
-		$format = $this->parseAttribute( self::FORMAT, 'format' );
-		if ( empty( $format ) ) return;
-
-		// Only one format allowed, so get first parsed occurence (should be the right one)
-		$format = is_array( $format ) ? reset( $format ) : $format;
-		$this->set( 'format', $format );
+		$this->set( 'format', $this->parseAttribute( self::FORMAT, 'format' ) );
 	}
 
 	private function parseResolution(): void
@@ -511,12 +517,7 @@ class ReleaseParser extends ReleasePatterns
 			$this->isType( 'abook' )
 		) return;
 
-		$resolution = $this->parseAttribute( self::RESOLUTION );
-		if ( empty( $resolution ) ) return;
-
-		// Only one resolution allowed, so get first parsed occurence (should be the right one)
-		$resolution = is_array( $resolution ) ? reset( $resolution ) : $resolution;
-		$this->set( 'resolution', $resolution );
+		$this->set( 'resolution', $this->parseAttribute( self::RESOLUTION, 'resolution' ) );
 	}
 
 	private function parseAudio(): void
@@ -668,11 +669,9 @@ class ReleaseParser extends ReleasePatterns
 
 		if ( $type === 'sports' )
 		{
-			foreach( self::SPORTS as $sport )
-				if ( preg_match( '/^' . $sport . '[._]/ix', $this->get('release') ) )
-					return true;
-
-			return false;
+			static $sportsPattern;
+			$sportsPattern ??= '/^(?:' . implode( '|', self::SPORTS ) . ')[._]/ix';
+			return (bool) preg_match( $sportsPattern, $this->get( 'release' ) );
 		}
 		else if ( $type === 'bookware' )
 		{
@@ -1619,109 +1618,65 @@ class ReleaseParser extends ReleasePatterns
 			$releaseNameCleaned = preg_replace( [ '/[._]' . $edition . '-/i', '/-' . $edition . '[._]/i' ], '-$1-', $releaseNameCleaned );
 		}
 
-		foreach ( $attribute as $attrKey => $attrPattern)
-		{
-			// We need to catch the web source
-			// NOT WORKING good if other stuff comes after web source, so removing it (29.07.2023)
-			/*if ( $attrKey === 'WEB' )
-			{
-				$attrPattern = $attrPattern . '[._\)-](%year%|%format%|%language%|%group%|%audio%)';
-				$attrPattern = $this->cleanupPattern( $this->get('release'), $attrPattern, [ 'format', 'group', 'language', 'year', 'audio' ] );
-			}*/
+		// The alternatives in the Maxi Single pattern can match either parenthesis.
+		$hasParenthesis = str_contains( $releaseNameCleaned, '(' ) || str_contains( $releaseNameCleaned, ')' );
+		// Keep iTunes (iT) distinct from Italian (IT).
+		$caseSensitive = [ 'PAL', 'OST', 'DAT Tape', 'iT' ];
 
+		foreach ( $attribute as $attrKey => $attrPattern )
+		{
 			foreach ( (array) $attrPattern as $pattern )
 			{
 				if ( ctype_alnum( $pattern ) && stripos( $releaseNameCleaned, $pattern ) === false )
 					continue;
 
-				// Regex flag = case Insensitive
-				$flags = 'ix';
-				// Case sensitive flags/attributes
-				// The 'iT' source for iTunes needs to be case sensitive,
-				// so italian language + it as word doesn't get parsed as source = itunes
-				$caseSensitive = [ 'PAL', 'OST', 'DAT Tape', 'iT' ];
-				if (
-					in_array( $attrKey, $caseSensitive ) ||
-					in_array( $pattern, $caseSensitive )
-				) $flags = 'x';
+				$flags = in_array( $attrKey, $caseSensitive, true ) || in_array( $pattern, $caseSensitive, true ) ? 'x' : 'ix';
 
-				// Some special flags
-				if ( $type === 'flags' )
+				// V1 historically leaves its placeholders unresolved.
+				if ( $type === 'flags' && $attrKey !== 'V1' && str_contains( $pattern, '%' ) )
 				{
-					// Resolve metadata placeholders in flag patterns.
+					// Only skip patterns known to require the literal flag name.
 					if (
-						$attrKey === 'Promo' ||
-						$attrKey === 'Final' ||
-						$attrKey === 'New' ||
-						$attrKey === 'V2' ||
-						$attrKey === 'V3' ||
-						$attrKey === 'Cover' ||
-						$attrKey === 'Docu' ||
-						$attrKey === 'HR' ||
-						$attrKey === 'Vertical' ||
-						$attrKey === 'TRAiNER'
-					)
-					{
-						$pattern = $this->cleanupPattern( $releaseNameCleaned, $pattern, [ 'flags', 'format', 'source', 'language', 'resolution' ] );
-					}
+						in_array( $attrKey, [ 'Cover', 'Final', 'HR', 'New', 'Promo', 'TRAiNER', 'V2', 'V3', 'Vertical' ], true ) &&
+						stripos( $releaseNameCleaned, $attrKey ) === false
+					) continue;
+
+					$this->recheckFlags = true;
+					$pattern = $this->cleanupPattern( $releaseNameCleaned, $pattern, [ 'flags', 'format', 'source', 'language', 'resolution' ] );
 				}
 
-				// All separators
-				$separators = '[._-]';
-				$matches = null;
-
-				// Special cases: Some patterns have to match end of release name, so ignore firs regex results
+				// Some patterns must appear immediately before the group suffix.
 				if ( str_contains( $pattern, '$' ) )
 				{
 					$pattern = str_replace( '$', '', $pattern );
-					$regexPattern = '/' . $separators . $pattern . '(?:-[\w.]+){1,2}$/' . $flags;
-
-					// Check if pattern is inside release name
-					preg_match( $regexPattern, $releaseNameCleaned, $matches );
+					$matches = preg_match( '/[._-]' . $pattern . '(?:-[\w.]+){1,2}$/' . $flags, $releaseNameCleaned );
 				}
 				else
 				{
 					// Match the same separator on both sides or the group suffix.
-					$regexPattern = '/(' . $separators . ')' . $pattern . '(?:\1|(?:-[\w.]+){1,2}$)/' . $flags;
-					preg_match( $regexPattern, $releaseNameCleaned, $matches );
-
-					// Check with parenthesis
-					if ( empty( $matches ) )
-					{
-						$regexPattern = '/\(' . $pattern . '\)/' . $flags;
-						preg_match( $regexPattern, $releaseNameCleaned, $matches );
-					}
-
-					// No? Recheck with string at end of release name
-					// - only format
-					// - separator only ._
-					// - if group is missing
-					if ( empty( $matches ) && $type === 'format' )
-					{
-						$regexPattern = '/[._]' . $pattern . '$/' . $flags;
-						preg_match( $regexPattern, $releaseNameCleaned, $matches );
-					}
+					$matches = preg_match( '/([._-])' . $pattern . '(?:\1|(?:-[\w.]+){1,2}$)/' . $flags, $releaseNameCleaned );
+					if ( !$matches && $hasParenthesis )
+						$matches = preg_match( '/\(' . $pattern . '\)/' . $flags, $releaseNameCleaned );
+					if ( !$matches && $type === 'format' )
+						$matches = preg_match( '/[._]' . $pattern . '$/' . $flags, $releaseNameCleaned );
 				}
 
-				// Yes? Return attribute array key as value
-				if ( !empty( $matches ) && !in_array( $attrKey, $attributeKeys ) )
-					$attributeKeys[] = $attrKey;
+				if ( !$matches ) continue;
+				if ( $type === 'format' || $type === 'resolution' ) return $attrKey;
+				if ( $type === 'source' )
+				{
+					// Stan can be a player's first name. Keep it only if no later source matches.
+					if ( $attrKey !== 'Stan' || stripos( $this->get( 'release' ), '.vs.' ) === false || !$this->isType( 'sports' ) )
+						return $attrKey;
+				}
+
+				$attributeKeys[] = $attrKey;
+				break;
 			}
-
-			// Stop after first source found
-			//ixf ( $type === 'source' && !empty( $attributeKeys ) )
-				//break;
 		}
 
-		// Transform array to string if we have just one value
-		if ( !empty( $attributeKeys ) )
-		{
-			if ( count( $attributeKeys ) == 1 )
-				$attributeKeys = implode( $attributeKeys );
-
-			return $attributeKeys;
-		}
-		return null;
+		if ( empty( $attributeKeys ) ) return null;
+		return count( $attributeKeys ) === 1 ? $attributeKeys[0] : $attributeKeys;
 	}
 
 	/**
