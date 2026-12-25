@@ -136,17 +136,14 @@ class ReleasePatterns {
 		'Bluray' => 'BLURAY', 'MBluray' => 'MBLURAY',
 		'x264' => 'X264', 'h264' => 'X264', 'x265' => 'X265', 'h265' => 'X265', 'HEVC' => 'X265',
 	];
-	protected const SECTION_SOURCES = [
-		'MDVDR' => 'MDVDR', 'Bluray' => 'BLURAY', 'MBluray' => 'MBLURAY',
-		'LP' => 'ViNYL', 'Maxi Single' => 'ViNYL', 'VLS' => 'ViNYL', 'Vinyl' => 'ViNYL',
-		'Amazon' => 'WEB', 'Amazon Freevee' => 'WEB', 'ATVP' => 'WEB', 'BBC iPlayer' => 'WEB', 'BookMyShow' => 'WEB',
-		'Crave' => 'WEB', 'Crunchyroll' => 'WEB', 'DC Universe' => 'WEB', 'DD' => 'WEB', 'DDC' => 'WEB',
-		'Disney Plus' => 'WEB', 'Discovery Plus' => 'WEB', 'Google Play' => 'WEB', 'HBO Max' => 'WEB', 'HLS' => 'WEB',
-		'Hotstar' => 'WEB', 'Hulu' => 'WEB', 'iTunes' => 'WEB', 'Lionsgate Play' => 'WEB', 'Movies Anywhere' => 'WEB',
-		'MTV Networks' => 'WEB', 'Mubi' => 'WEB', 'Netflix' => 'WEB', 'Paramount Plus' => 'WEB', 'Peacock' => 'WEB',
-		'Showtime' => 'WEB', 'Stan' => 'WEB', 'Stream' => 'WEB', 'Starz' => 'WEB', 'VODRip' => 'WEB',
-		'Web Single' => 'WEB', 'WEB' => 'WEB', 'WOW tv' => 'WEB', 'YouTube Red' => 'WEB',
+	protected const SOURCES_WEB = [
+		'Amazon', 'Amazon Freevee', 'ATVP', 'BBC iPlayer', 'BookMyShow', 'Crave', 'Crunchyroll',
+		'DC Universe', 'DD', 'DDC', 'Disney Plus', 'Discovery Plus', 'Google Play', 'HBO Max', 'HLS',
+		'Hotstar', 'Hulu', 'iTunes', 'Lionsgate Play', 'Movies Anywhere', 'MTV Networks', 'Mubi', 'Netflix',
+		'Paramount Plus', 'Peacock', 'Showtime', 'Stan', 'Stream', 'Starz', 'VODRip', 'Web Single', 'WEB',
+		'WOW tv', 'YouTube Red',
 	];
+	protected const SOURCES_VINYL = [ 'LP', 'Maxi Single', 'VLS', 'Vinyl' ];
 	protected const SECTION_DEVICES = [
 		'Nintendo DS' => 'NDS', 'Nintendo 3DS' => '3DS', 'Nintendo GameBoy' => 'GBC', 'Nintendo GameBoy Color' => 'GBC',
 		'Nintendo GameBoy Advanced' => 'GBA', 'Nintendo Gamecube' => 'NGC', 'Nintendo Switch' => 'NSW',

@@ -176,3 +176,9 @@ test( 'Player name before the WEB source', function () {
 	expect( $parser->get( 'title_extra' ) )->toBe( 'Mens Round 3 Stan Wawrinka Vs. Taylor Fritz' )
 		->and( $parser->get( 'source' ) )->toBe( 'WEB' );
 } );
+
+test( 'Repeated abbreviations each get one period', function () {
+	$parser = new ReleaseParser( 'NCAA.Football.2009.11.07.Ohio.St.Vs.Penn.St.READNFO.720p.HDTV.x264-ESPN', 'TV-HD-X264' );
+
+	expect( $parser->get( 'title_extra' ) )->toBe( 'Ohio St. Vs. Penn St.' );
+} );

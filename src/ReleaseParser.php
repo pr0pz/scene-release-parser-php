@@ -1013,10 +1013,16 @@ class ReleaseParser extends ReleasePatterns
 		$type = $this->get( 'type' );
 		$group = $this->get( 'group' );
 		$format = self::SECTION_FORMATS[ $this->get( 'format' ) ?? '' ] ?? '';
-		$source = self::SECTION_SOURCES[ $this->get( 'source' ) ?? '' ] ?? '';
 		$device = self::SECTION_DEVICES[ $this->get( 'device' ) ?? '' ] ?? '';
 		$hd = in_array( $this->get( 'resolution' ), self::SECTION_HD, true ) ? '-HD' : '';
 		$zeroDay = stripos( $section, '0day' ) !== false;
+		$source = $this->get( 'source' );
+		$source = match ( true ) {
+			in_array( $source, self::SOURCES_WEB, true ) => 'WEB',
+			in_array( $source, self::SOURCES_VINYL, true ) => 'ViNYL',
+			in_array( $source, [ 'MDVDR', 'Bluray', 'MBluray' ], true ) => strtoupper( $source ),
+			default => '',
+		};
 
 		// These flags take precedence over the release type.
 		if ( !$hd && !$format && $this->hasAttribute( 'Subpack', 'flags' ) ) return 'SUBPACK';
@@ -2149,62 +2155,27 @@ class ReleaseParser extends ReleasePatterns
 
 	private function sanitize( string $text ): string
 	{
-		// Trim '-' at the end of the string
-		$text = trim( $text, '-' );
-		// Replace every separator char with whitespaces
-		$text = str_replace( [ '_', '.' ], ' ', $text );
-		// Put extra whitespace between '-', looks better
-		//$text = str_replace( '-', ' - ', $text );
-		// Trim and simplify multiple whitespaces
-		$text = trim( preg_replace( '/\s{2,}/ix', ' ', $text ) );
+		$text = str_replace( [ '_', '.' ], ' ', trim( $text, '-' ) );
+		$text = trim( preg_replace( '/\s{2,}/', ' ', $text ) );
 
-		// Check if all letters are uppercase:
-		// First, check if we have more then 1 word in title (keep single worded titles uppercase).
-		if ( str_word_count( $text ) > 1 )
+		// Preserve single words and abbreviations with numbers, such as FORMULA 1.
+		if ( str_contains( $text, ' ' ) && preg_match( '/^[A-Z -]+$/', $text ) )
+			$text = ucwords( strtolower( $text ), ' -' );
+
+		$type = $this->get( 'type' );
+		$abbreviations = [ 'feat', 'ft', 'incl', '(incl', 'inkl', 'nr', 'st', 'pt', 'vol' ];
+		if ( $type !== 'App' ) $abbreviations[] = 'vs';
+
+		// Punctuate whole words so "vs" never splits a name such as Volkanovski.
+		$words = explode( ' ', $text );
+		foreach ( $words as $index => $word )
 		{
-			// Remove all whitespaces and dashes for uppercase check to work properly.
-			$text_temp = str_replace( [ '-', ' ' ], '', $text );
-			if ( ctype_upper( $text_temp ) )
-			{
-				// Transforms into lowercase, for ucwords to work properly.
-				// Ucwords don't do anything if all chars are uppercase.
-				$text = ucwords( strtolower( $text ) );
-			}
+			if ( in_array( strtolower( $word ), $abbreviations, true ) )
+				$words[ $index ] .= '.';
 		}
 
-		$type = !empty( $this->get( 'type') ) ? $this->get( 'type') : '';
-
-		// Words which should end with a point
-		$special_words_after = [ 'feat', 'ft', 'incl', '(incl', 'inkl', 'nr', 'st', 'pt', 'vol' ];
-		if ( strtolower( $type ) != 'app' )
-			$special_words_after[] = 'vs';
-
-		// Words which should have a point before (usualy xxx domains)
-		$special_words_before = [];
-		if ( strtolower( $type ) === 'xxx' )
-			$special_words_before = [ 'com', 'net', 'pl' ];
-
-		// Split title so we can loop
-		$text_splitted = explode( ' ', $text );
-
-		// Loop, search and replace special words
-		if ( is_array( $text_splitted ) )
-		{
-			foreach( $text_splitted as $text_word )
-			{
-				// Point after word
-				if ( in_array( strtolower( $text_word ), $special_words_after ) )
-				{
-					$text = str_replace( $text_word, $text_word . '.', $text );
-				}
-				// Point before word
-				else if ( in_array( strtolower( $text_word ), $special_words_before ) )
-				{
-					$text = str_replace( ' ' . $text_word, '.' . $text_word , $text );
-				}
-			}
-		}
-
+		$text = implode( ' ', $words );
+		if ( $type === 'XXX' ) $text = preg_replace( '/ (com|net|pl)(?= |$)/i', '.$1', $text );
 		return $text;
 	}
 

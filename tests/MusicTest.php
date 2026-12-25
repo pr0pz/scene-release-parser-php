@@ -634,3 +634,9 @@ test( 'Tape source after a title that ends in Tape', function () {
 		->and( $parser->get( 'title' ) )->toBe( 'Z Dog And A K' )
 		->and( $parser->get( 'title_extra' ) )->toBe( 'Solo Tape' );
 } );
+
+test( 'An abbreviation inside a word leaves the word intact', function () {
+	$parser = new ReleaseParser( 'VA_-_Voll_Bingo_Vol._4-2001-MOD', 'PRE' );
+
+	expect( $parser->get( 'title_extra' ) )->toBe( 'Voll Bingo Vol. 4' );
+} );
