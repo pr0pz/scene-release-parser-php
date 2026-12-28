@@ -287,3 +287,59 @@ test( 'Norwegian is detected once PDTV identifies the HR flag', function () {
 		->and( $parser->get( 'flags' ) )->toBe( [ 'HR' ] )
 		->and( $parser->get( 'language' ) )->toBe( [ 'no' => 'Norwegian' ] );
 } );
+
+test( 'A lone separator is not a group', function () {
+	$parser = new ReleaseParser( 'The.Interpreter.PAL.NL.DVDr-.', 'DVDR' );
+
+	expect( $parser->get( 'group' ) )->toBe( 'NOGRP' );
+} );
+
+test( 'A group with an unmatched closing bracket is rejected', function () {
+	$parser = new ReleaseParser( 'The.Equalizer.BDRiP.LD.GERMAN.x264-RELiABLE]', 'X264' );
+
+	expect( $parser->get( 'group' ) )->toBe( 'NOGRP' );
+} );
+
+// Synthetic bracket variants of the release above. No matching suffixes found in PreDB.
+test( 'A group with an unmatched opening bracket is rejected', function () {
+	$parser = new ReleaseParser( 'The.Equalizer.BDRiP.LD.GERMAN.x264-[RELiABLE', 'X264' );
+
+	expect( $parser->get( 'group' ) )->toBe( 'NOGRP' );
+} );
+
+test( 'A group with reversed brackets is rejected', function () {
+	$parser = new ReleaseParser( 'The.Equalizer.BDRiP.LD.GERMAN.x264-RELiABLE]TGx[', 'X264' );
+
+	expect( $parser->get( 'group' ) )->toBe( 'NOGRP' );
+} );
+
+test( 'A group with two bracket pairs is rejected', function () {
+	$parser = new ReleaseParser( 'The.Equalizer.BDRiP.LD.GERMAN.x264-[RELiABLE][TGx]', 'X264' );
+
+	expect( $parser->get( 'group' ) )->toBe( 'NOGRP' );
+} );
+
+test( 'A group with nested brackets is rejected', function () {
+	$parser = new ReleaseParser( 'The.Equalizer.BDRiP.LD.GERMAN.x264-RELiABLE[[TGx]]', 'X264' );
+
+	expect( $parser->get( 'group' ) )->toBe( 'NOGRP' );
+} );
+
+test( 'A group with an empty bracket pair is rejected', function () {
+	$parser = new ReleaseParser( 'The.Equalizer.BDRiP.LD.GERMAN.x264-RELiABLE[]', 'X264' );
+
+	expect( $parser->get( 'group' ) )->toBe( 'NOGRP' );
+} );
+
+test( 'A bracketed group needs at least one letter or digit', function () {
+	$parser = new ReleaseParser( 'The.Equalizer.BDRiP.LD.GERMAN.x264-[._]', 'X264' );
+
+	expect( $parser->get( 'group' ) )->toBe( 'NOGRP' );
+} );
+
+test( 'WATCHi(N)T preserves parentheses inside the group name', function () {
+	$parser = new ReleaseParser( 'Delicatessen.1991.GERMAN.DVDRIP.X264-WATCHi(N)T', 'X264' );
+
+	expect( $parser->get( 'group' ) )->toBe( 'WATCHi(N)T' )
+		->and( $parser->hasValidGroup() )->toBeTrue();
+} );

@@ -10,10 +10,57 @@ test( 'Composer loads the parser without global class aliases', function () {
 		->and( class_exists( 'ReleasePatterns', false ) )->toBeFalse();
 } );
 
+test( 'A group name can be validated without creating a parser', function () {
+	expect( ReleaseParser::isValidGroup( 'PiRaTeS[TGx]' ) )->toBeTrue();
+} );
+
+test( 'Group validation checks the whole input without extracting a release suffix', function () {
+	expect( ReleaseParser::isValidGroup( 'Casino.Inc-iND' ) )->toBeFalse();
+} );
+
+test( 'Group validation rejects unsupported punctuation', function () {
+	expect( ReleaseParser::isValidGroup( 'PRE!' ) )->toBeFalse();
+} );
+
+test( 'Group validation rejects a trailing newline', function () {
+	expect( ReleaseParser::isValidGroup( "DWM\n" ) )->toBeFalse();
+} );
+
+test( 'An empty string is not a group name', function () {
+	expect( ReleaseParser::isValidGroup( '' ) )->toBeFalse();
+} );
+
+test( 'The missing group marker fails validation', function () {
+	expect( ReleaseParser::isValidGroup( 'NOGRP' ) )->toBeFalse();
+} );
+
+test( 'Checking a different group leaves the current release unchanged', function () {
+	$parser = new ReleaseParser( 'Casino.Inc-iND', 'MP3' );
+	expect( $parser->isValidGroup( '2_Birds_with_1_Stone' ) )->toBeFalse()
+		->and( $parser->hasValidGroup() )->toBeTrue()
+		->and( $parser->get( 'group' ) )->toBe( 'iND' );
+} );
+
+test( 'Each parser checks its own release group', function () {
+	$first = new ReleaseParser( 'Casino.Inc-iND', 'MP3' );
+	$second = new ReleaseParser( 'The.Equalizer.BDRiP.LD.GERMAN.x264-RELiABLE]', 'X264' );
+
+	expect( $first->hasValidGroup() )->toBeTrue()
+		->and( $second->hasValidGroup() )->toBeFalse();
+} );
+
+test( 'An explicit null does not fall back to the parsed group', function () {
+	$parser = new ReleaseParser( 'Casino.Inc-iND', 'MP3' );
+	expect( $parser->isValidGroup( null ) )->toBeFalse();
+} );
+
 test( 'Parser can start empty and process multiple releases independently', function () {
 	$parser = new ReleaseParser();
 	expect( $parser->get( 'release' ) )->toBeNull()
 		->and( $parser->get( 'section' ) )->toBeNull()
+		->and( $parser->hasValidGroup() )->toBeFalse()
+		->and( $parser->isValidGroup( 'iND' ) )->toBeTrue()
+		->and( $parser->isValidGroup( $parser->get( 'group' ) ) )->toBeFalse()
 		->and( $parser->isType( 'music' ) )->toBeFalse()
 		->and( (string) $parser )->toBe( '' );
 

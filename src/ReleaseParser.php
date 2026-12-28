@@ -447,14 +447,35 @@ class ReleaseParser extends ReleasePatterns
 
 	private function parseGroup(): void
 	{
-		preg_match( self::REGEX_GROUP, $this->get('release'), $matches );
+		preg_match( self::REGEX_GROUP, $this->get( 'release' ), $matches );
+		$group = $matches[1] ?? null;
+		$this->set( 'group', self::isValidGroup( $group ) ? $group : 'NOGRP' );
+	}
 
-		if ( !empty( $matches[1] ) )
-		{
-			$this->set( 'group', $matches[1] );
-			return;
-		}
-		$this->set( 'group', 'NOGRP' );
+	public function hasValidGroup(): bool
+	{
+		return self::isValidGroup( $this->get( 'group' ) );
+	}
+
+	// Validate the entire group name without parsing a release.
+	public static function isValidGroup( ?string $group ): bool
+	{
+		if ( $group === null || $group === '' || $group === 'NOGRP' ) return false;
+		if ( ctype_alnum( $group ) ) return true;
+		if ( str_contains( $group, '(' ) ) return in_array( strtolower( $group ), self::GROUPS_WITH_PARENTHESES, true );
+		if ( preg_match( '/^[._]|[._]$/', $group ) || !preg_match( '/[a-z0-9]/i', $group ) ) return false;
+
+		// Allow one non-empty bracket pair, as in [NoFS] or PiRaTeS[TGx].
+		if ( !preg_match( '/^[\w.]*(?:\[[\w.]+\][\w.]*)?\z/', $group ) ) return false;
+
+		// Long suffixes with many parts often contain the title or release metadata.
+		return strlen( $group ) < 20 || preg_match_all( '/[^._]+/', $group ) <= 4;
+	}
+
+	private function getBookwareVersionPattern(): string
+	{
+		static $pattern;
+		return $pattern ??= str_replace( '%monthname%', implode( '|', self::MONTHS ), self::REGEX_VERSION_BOOKWARE );
 	}
 
 	// Version (software, games, etc.).
@@ -462,7 +483,7 @@ class ReleaseParser extends ReleasePatterns
 	{
 		if ( $this->isType( 'bookware' ) )
 		{
-			preg_match( '/[._-]' . self::REGEX_VERSION_BOOKWARE . '[._-]/ix', $this->get( 'release' ), $matches );
+			preg_match( '/[._-]' . $this->getBookwareVersionPattern() . '[._-]/ix', $this->get( 'release' ), $matches );
 		}
 		else if ( !$this->isType( 'ebook' ) && !$this->isType( 'abook' ) && !$this->isType( 'music' ) )
 		{
@@ -490,11 +511,11 @@ class ReleaseParser extends ReleasePatterns
 				preg_match( '/^' . $bookware . '[._-]/ix', $this->get('release'), $matches );
 				if ( empty( $matches ) ) continue;
 
-				$source = trim( $matches[0], '.' );
+				$source = rtrim( $matches[0], '._-' );
 
 				// If source is all uppercase = capitalize
 				if ( $source === strtoupper( $source ) )
-					$source = ucwords( strtolower( $source ) );
+					$source = ucwords( strtolower( $source ), '._-' );
 
 				break;
 			}
@@ -1369,7 +1390,9 @@ class ReleaseParser extends ReleasePatterns
 				$regexUsed = 'REGEX_TITLE_TV';
 
 				// Remove groups like T0nK4 before cleanup replaces the group separator.
-				$episodeTitle = $type === 'sports' ? preg_replace( self::REGEX_GROUP, '', $releaseNameCleaned ) : $releaseNameCleaned;
+				$episodeTitle = $releaseNameCleaned;
+				if ( $type === 'sports' && $this->get( 'group' ) !== 'NOGRP' )
+					$episodeTitle = preg_replace( self::REGEX_GROUP, '', $episodeTitle );
 				$release_name_no_year = $this->cleanup( $episodeTitle, [ 'disc', 'format', 'year' ] );
 				preg_match( $regexPattern, $release_name_no_year, $matches );
 
@@ -1572,14 +1595,15 @@ class ReleaseParser extends ReleasePatterns
 				if ( empty( $title ) ) goto standard;
 
 			case 'bookware':
-				// Setup regex pattern
+				// Only a known provider allows the group to end a title without a Bookware tag.
 				$regexPattern = self::REGEX_TITLE_BOOKWARE;
+				if ( $this->has( 'source' ) )
+					$regexPattern = $this->cleanupPattern( $releaseNameCleaned, $regexPattern, [ 'source', 'flags', 'group' ] );
 				$regexUsed = 'REGEX_TITLE_BOOKWARE';
 
 				// Cleanup release name for better matching
 				$releaseNameCleaned = $this->cleanup( $releaseNameCleaned, [ 'language', 'version' ] );
 
-				// Match Dated/Sports match title
 				preg_match( $regexPattern, $releaseNameCleaned, $matches );
 
 				if ( !empty( $matches ) )
@@ -1588,8 +1612,7 @@ class ReleaseParser extends ReleasePatterns
 					break;
 				}
 
-				// Jump to default if no title found
-				if ( empty( $title ) ) goto standard;
+				goto standard;
 
 			// Movie
 			default:
@@ -1920,7 +1943,7 @@ class ReleaseParser extends ReleasePatterns
 				case 'version':
 					if ( $this->isType( 'bookware' ) )
 					{
-						$attributes[] = self::REGEX_VERSION_BOOKWARE;
+						$attributes[] = $this->getBookwareVersionPattern();
 					}
 					else
 					{
@@ -2067,7 +2090,9 @@ class ReleaseParser extends ReleasePatterns
 					break;
 
 				case 'source':
-					$attributes = $this->getAttributePatterns( self::SOURCE, $informationValue );
+					$attributes = $this->get( 'type' ) === 'Bookware'
+						? [ preg_quote( $informationValue, '/' ) ]
+						: $this->getAttributePatterns( self::SOURCE, $informationValue );
 					break;
 			}
 

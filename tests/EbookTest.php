@@ -150,3 +150,16 @@ test( 'eBook #12 - Issue is 0', function () {
 		->and( $parser->get( 'format' ) )->toBe( 'Hybrid' )
 		->and( $parser->get( 'type' ) )->toBe( 'eBook' );
 } );
+
+test( 'A long group with exactly four parts is preserved', function () {
+	$parser = new ReleaseParser( 'Tageszeitung.TAZ.06.Maerz.2010.German.Retail.Ebook-Elements_only_for_PVT', 'EBOOK' );
+
+	expect( $parser->get( 'group' ) )->toBe( 'Elements_only_for_PVT' );
+} );
+
+test( 'Adjacent separators do not add an empty group part', function () {
+	// Synthetic variant. No matching four-part eBook group with a double underscore in PreDB.
+	$parser = new ReleaseParser( 'Tageszeitung.TAZ.06.Maerz.2010.German.Retail.Ebook-Elements__only_for_PVT', 'EBOOK' );
+
+	expect( $parser->get( 'group' ) )->toBe( 'Elements__only_for_PVT' );
+} );

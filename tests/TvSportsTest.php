@@ -111,6 +111,7 @@ test( 'TV Sports - February 29 in a non-leap year', function () {
 	$parser = new ReleaseParser( 'WWE.Experience.2009.02.29.PDTV.XviD-433', 'SPORTS' );
 
 	expect( $parser->get( 'date' ) )->toBeNull()
+		->and( $parser->get( 'group' ) )->toBe( '433' )
 		->and( $parser->get( 'year' ) )->toBe( 2009 );
 } );
 
@@ -135,8 +136,25 @@ test( 'NCAA matchup with a group that resembles a season', function () {
 	$parser = new ReleaseParser( 'NCAA.Basketball.2009.02.17.Michigan.St.vs.Purdue.PDTV.XviD-T0nK4', 'TV-XViD' );
 
 	expect( $parser->get( 'title' ) )->toBe( 'NCAA Basketball' )
+		->and( $parser->get( 'group' ) )->toBe( 'T0nK4' )
 		->and( $parser->get( 'title_extra' ) )->toBe( 'Michigan St. vs. Purdue' )
 		->and( $parser->get( 'flags' ) )->toBeNull();
+} );
+
+test( 'A trailing dot invalidates a sports group without changing the matchup', function () {
+	$parser = new ReleaseParser( 'NBA.04.17.1995.Bulls-Heat.XviD-BBV.', 'SPORTS' );
+
+	expect( $parser->get( 'group' ) )->toBe( 'NOGRP' )
+		->and( $parser->get( 'title_extra' ) )->toBe( 'Bulls-Heat' );
+} );
+
+test( 'Sports title cleanup keeps the episode marker in a rejected group candidate', function () {
+	// Synthetic boundary case. No matching NBA playoff episode found in PreDB.
+	$parser = new ReleaseParser( 'NBA.Playoffs.Round-One.S01E02.720p.HDTV.x264', 'SPORTS' );
+
+	expect( $parser->get( 'group' ) )->toBe( 'NOGRP' )
+		->and( $parser->get( 'title' ) )->toBe( 'NBA Playoffs Round-One' )
+		->and( $parser->get( 'episode' ) )->toBe( 2 );
 } );
 
 test( 'NSW in a rugby fixture is a team', function () {

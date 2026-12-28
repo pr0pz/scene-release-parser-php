@@ -111,6 +111,13 @@ test( 'Versioned game update with a section hint', function () {
 		->and( $parser->get( 'section' ) )->toBe( 'GAMES-DOX' );
 } );
 
+test( 'A game group identifies an update filed under APPS', function () {
+	$parser = new ReleaseParser( 'Doom.3.BFG.Edition.Update.v1.0.0.2-PLAYMAGiC', 'APPS' );
+
+	expect( $parser->get( 'type' ) )->toBe( 'Game' )
+		->and( $parser->get( 'section' ) )->toBe( 'GAMES-DOX' );
+} );
+
 test( 'Trainer without a version selects GAMES-DOX', function () {
 	$parser = new ReleaseParser( '007.First.Light.Plus.5.Trainer-PLAYMAGiC' );
 
@@ -154,4 +161,18 @@ test( 'NCAA Football with a console and no matchup', function () {
 
 	expect( $parser->get( 'type' ) )->toBe( 'Game' )
 		->and( $parser->get( 'section' ) )->toBe( 'PSP' );
+} );
+
+test( 'The (32) group keeps the preceding region out of the game title', function () {
+	$parser = new ReleaseParser( 'NHL_2K2_(Usa)-(32)', 'GAMES' );
+
+	expect( $parser->get( 'group' ) )->toBe( '(32)' )
+		->and( $parser->get( 'title' ) )->toBe( 'NHL 2K2' );
+} );
+
+test( 'The (64) group allows a preceding language tag', function () {
+	$parser = new ReleaseParser( 'Columns_Crown_(Usa)-(64)', 'GAMES' );
+
+	expect( $parser->get( 'group' ) )->toBe( '(64)' )
+		->and( $parser->get( 'language' ) )->toBe( [ 'en' => 'English' ] );
 } );

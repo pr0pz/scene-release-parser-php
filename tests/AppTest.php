@@ -56,6 +56,20 @@ test( 'Apps #5 - Movie Source and Audio in rls name', function () {
 		->and( $parser->get( 'type' ) )->toBe( 'App' );
 } );
 
+test( 'An app group identifies a video converter despite the MP4 format', function () {
+	$parser = new ReleaseParser( 'Xilisoft.MP4.Converter.v3.1.8.0720b.Regged-CGM', 'APPS-0DAY' );
+
+	expect( $parser->get( 'type' ) )->toBe( 'App' )
+		->and( $parser->get( 'section' ) )->toBe( 'APPS-0DAY' );
+} );
+
+test( 'Navigation maps without a version or OS use the app group', function () {
+	$parser = new ReleaseParser( 'Garmin.City.Navigator.Europe.NTU.2022.20.MULTiLANGUAGE-NAViGON' );
+
+	expect( $parser->get( 'type' ) )->toBe( 'App' )
+		->and( $parser->get( 'section' ) )->toBe( 'APPS' );
+} );
+
 test( 'Apps #6 - OS in rls name', function () {
 	$parser = new ReleaseParser( 'Schweighofer.Win1A.Lohn.v23.10.4.0.German.WinALL.Incl.Keygen-BLiZZARD', 'Apps' );
 
@@ -215,4 +229,18 @@ test( 'Uppercase titles capitalize both parts of a hyphenated word', function ()
 	$parser = new ReleaseParser( 'AVANTI.CORP.STAR-HSPICE.v97.4.FINAL.CRACKED-RiSE', 'APPS' );
 
 	expect( $parser->get( 'title' ) )->toBe( 'Avanti Corp Star-Hspice' );
+} );
+
+test( 'A short five-part group preserves the preceding language tag', function () {
+	$parser = new ReleaseParser( 'Halo.The.Master.Chief.Collection.Update.1.MULTi2-x.X.RIDDICK.X.x', 'APPS-0DAY' );
+
+	expect( $parser->get( 'group' ) )->toBe( 'x.X.RIDDICK.X.x' )
+		->and( $parser->get( 'language' ) )->toBe( [ 'multi' => 'Multilingual' ] );
+} );
+
+test( 'The (c)rime exception preserves the original capitalization', function () {
+	$parser = new ReleaseParser( 'AmplitubeVST.v1.0.Factory.Presets.for.LAP-(c)Rime', 'APPS' );
+
+	expect( $parser->get( 'group' ) )->toBe( '(c)Rime' )
+		->and( $parser->hasValidGroup() )->toBeTrue();
 } );

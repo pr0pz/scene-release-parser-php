@@ -26,8 +26,9 @@ class ReleasePatterns {
 	// Get right year
 	const REGEX_YEAR_SIMPLE = '(19\d[\dx]|20\d[\dx])';
 	const REGEX_YEAR = '/(?=[(._-]' . self::REGEX_YEAR_SIMPLE . '[)._-])/i';
-	// Extract group
-	const REGEX_GROUP = '/-([\w.\[\]]+)$/i';
+	// Extract the candidate. Only the listed names may contain parentheses.
+	const REGEX_GROUP = '/-([\w.()\[\]]+)$/i';
+	const GROUPS_WITH_PARENTHESES = [ '(emission)', '(emission)_vinyl', '(c)rime', '(32)', '(64)', '(nme)', 'watchi(n)t' ];
 	// Extract OS
 	//const REGEX_OS = '';
 	// Episode pattern matches: S01E01 / 1x01 / E(PS)1 / OVA1 / F123 / Folge_123 / Episode 1 / Issue 1 etc.
@@ -78,7 +79,7 @@ class ReleasePatterns {
 	//const REGEX_TITLE_APP = '/^' . self::REGEX_TITLE . '[._\(-]+(?:' . self::REGEX_VERSION . '[._\(-]?\d|%language%|%flags%|%device%|%format%|%os%|%group%|%source%)/iU';
 	const REGEX_TITLE_APP = '/^' . self::REGEX_TITLE . '[._(-]+(?:' . self::REGEX_VERSION . '|(?:(?:%flags%)[._-])*(?:%device%)|%disc%|%os%|%source%|%resolution%|%language%)[._)-]/iU'; // ungreedy
 	// Bookware
-	const REGEX_TITLE_BOOKWARE = '/^\w+[._-]' . self::REGEX_TITLE . '[._(-]bookware[._)-]/iU'; // ungreedy
+	const REGEX_TITLE_BOOKWARE = '/^(?:%source%|\w+)[._-]++' . self::REGEX_TITLE . '(?:[._(-]bookware[._)-]|(?:[._-](?:%flags%|DVD[R\d]?))*[._-]+%group%$)/iU';
 	// Good for all kind of series (also Anime)
 	const REGEX_TITLE_TV = '/^' . self::REGEX_TITLE . '[._-](?:' . self::REGEX_DISC . '|' . self::REGEX_EPISODE_TV . ')/iU';
 	//const REGEX_TITLE_TV_EPISODE = '/' . self::REGEX_EPISODE_TV . '[._-](?:' . self::REGEX_TITLE . '[._\(-]+)?(?:%language%[._\)-]|%resolution%|%source%|%flags%|%format%)/iU';
@@ -92,7 +93,7 @@ class ReleasePatterns {
 	// Extract software version
 	const REGEX_VERSION_TEXT = '(?:v(?:ersione?)?|Updated?[._-]?v?|Build)';
 	const REGEX_VERSION = self::REGEX_VERSION_TEXT . '[._-]?(\d[\d.]+[a-z\d]{0,3}(?![._-]gage))';
-	const REGEX_VERSION_BOOKWARE = 'updated?[._-](\d{8})';
+	const REGEX_VERSION_BOOKWARE = 'updated?[._-](\d{8}|\d{4}[.-]\d{2}[.-]\d{2}|' . self::REGEX_DATE_MONTHNAME . ')';
 
 
 	// Type patterns.
@@ -838,15 +839,55 @@ class ReleasePatterns {
 
 	// Bookware/elearning platforms
 	const BOOKWARE = [
-		'3DMotive', 'Academy.Moz', 'A.?Cloud.?Guru', 'Actualtests', 'Addison.?Wesley', 'AppDev', 'APRESS', 'Artstation', 'Ask.?video', 'Bassgorilla', 'Career.Academy', 'CBT.?Nuggets', 'CG.?(Circuit|workshops?|cookie)?', 'Cloud.academy', 'Codeschool.com', 'CreativeLive', 'Digital.?tutors', 'EC.?COUNCIL', 'Educator', 'Egghead.?io', 'Fravo', 'Foundation.patreon', 'Fxp.?HD', 'Galileo.(press|computing|design)', 'Groove3', 'Gumroad', 'ICOLLEGE', 'INE(.com)?', 'Infinite.?skills', 'INTELLEZY', 'kelbyone', 'Kelby.?(one)?Training', 'La.?formation', 'Learnable.com', 'Learnflash(.com)?', 'Learnnowonline', 'LinkedIn(?:.learning)?', 'Linux.Academy', 'Linux.?CBT', 'Lynda(?:.com)?', 'MacProVideo.com', 'Manning', 'Masterclass', 'Mixwiththemasters', 'M.O.C', 'Mycodeteacher.com', 'Open.?Classrooms', 'OREILLY', 'ostraining', 'packt', 'Pass4sure', 'PEACHPIT', 'PEARSON(.it)?', 'PluralSight', 'Pragmatic(.?ai)?', 'PrepLogic', 'PSD.?tutorials', 'Retouching.Academy', 'RW', 'SCO', 'Sitepoint.com', 'Skillshare', 'skillfeed', 'Skillsoft', 'Skylines.?Academy', 'Sonic.academy', 'Spin.?academy', 'Stone.?River.?eLearning', 'Syngress', 'Technics.?Publications?', '(team)?treehouse', 'Testking', 'Testnow', 'The.?Gnomon.?Workshop', 'Trainsignal', 'Train.?simple', 'Total.?Training', 'Tutsplus', 'TVI', 'Video2Brain', 'Videomaker.com', 'VTC(.com)?', 'VueMastery', 'Unix.?CBT', 'Wintellect.?NOW', 'Winstructor', 'Udemy(?:.com)?'
+		'3DMotive', 'Academy.Moz', 'A.?Cloud.?Guru', 'Actualtests', 'Addison.?Wesley', 'AppDev', 'APRESS', 'Artstation',
+		'Ask.?video', 'Bassgorilla', 'Career.Academy', 'CBT.?Nuggets', 'CG.?(Circuit|workshops?|cookie)?', 'Cloud.academy',
+		'Codeschool.com', 'Coursera', 'Craftsy', 'CreativeLive', 'DataCamp', 'Digital.?tutors', 'EC.?COUNCIL', 'Educator',
+		'Egghead.?io', 'Expanding[._-]Security', 'Fireship', 'Fravo', 'Foundation.patreon', 'Fxp.?HD',
+		'Galileo.(press|computing|design)', 'Groove3', 'Gumroad', 'Houdini[._-]School', 'ICOLLEGE', 'INE(.com)?',
+		'Infinite.?skills', 'INTELLEZY', 'kelbyone', 'Kelby.?(one)?Training', 'La.?formation', 'Learnable.com',
+		'Learnflash(.com)?', 'Learnnowonline', 'LinkedIn(?:.learning)?', 'Linux.Academy', 'Linux.?CBT', 'Lynda(?:.com)?',
+		'MacProVideo.com', 'Manning', 'Masterclass', 'Mixwiththemasters', 'M.O.C', 'Mycodeteacher.com', 'Open.?Classrooms',
+		'OREILLY', 'ostraining', 'Outdoor[._-]Photography[._-]Guide', 'packt', 'Pass4sure', 'PEACHPIT', 'PEARSON(.it)?',
+		'Peltier[._-]Photo[._-]Courses', 'PluralSight', 'Pragmatic(.?ai)?', 'PrepLogic', 'PSD.?tutorials',
+		'Retouching.Academy', 'RW', 'School[._-]of[._-]Motion', 'SCO', 'Simon[._-]Sez[._-]IT', 'Sitepoint.com',
+		'Skillshare', 'skillfeed', 'Skillsoft', 'Skylines.?Academy', 'Sonic.academy', 'Spin.?academy', 'Starweaver',
+		'Stone.?River.?eLearning', 'Syngress', 'Tech[._-]Journey[._-]With[._-]Ankit', 'Technics.?Publications?',
+		'(team)?treehouse', 'Testking', 'Testnow', 'The.?Gnomon.?Workshop', 'The[._-]?Great[._-]?Courses[._-]?Plus',
+		'Trainsignal', 'Train.?simple', 'Total.?Training', 'Tutsplus', 'TVI', 'Video2Brain', 'Videomaker.com',
+		'VTC(.com)?', 'VueMastery', 'Unix.?CBT', 'Wintellect.?NOW', 'Winstructor', 'Udemy(?:.com)?',
+		'Zenva(?:[._-]Academy)?',
+		// These names also occur on music and video releases.
+		'(?:JTC|Lick[._-]Library|TrueFire)(?=.*[._-](?:BOOKWARE|TUTORIAL)[._-])',
 	];
 
 	const GROUPS_GAMES = [
-		'0x0007', '0x0815', '1C', 'ABSiSO', 'ACTiVATED', 'ADDONiA', 'ALiAS', 'ANOMALY', 'AUGETY', 'AVENGED', 'BACKLASH', 'bADkARMA', 'Bamboocha', 'BAT', 'BAZOOKA', 'BFHiSO', 'BiTE', 'BLASTCiTY', 'BReWErS', 'BREWS', 'BREWZ', 'CiFE', 'CLONECD', 'CLS', 'CODEX', 'COGENT', 'CUBiC', 'CXZiSO', 'DARKSiDERS', 'DARKZER0', 'DELiGHT', 'DEViANCE', 'DINOByTES', 'DOGE', 'DVN', 'DVNiSO', 'DYNAMIX', 'ENiGMA', 'FANiSO', 'FAS', 'FASiSO', 'FASDOX', 'FCKDRM', 'FLT', 'FLTDOX', 'GENESIS', 'gimpsRus', 'GMiSO', 'GOW', 'GREENPEACE', 'HATRED', 'HBD', 'HEiST', 'HHT', 'HI2U', 'HOODLUM', 'HR', 'HYBRID', 'I_KnoW', 'iMMERSiON', 'iNLAWS', 'iTWINS', 'JAGDOX', 'JAGUAR', 'LiGHTFORCE', 'LUMA', 'MONEV', 'MYSTERY', 'MYTH', 'NiiNTENDO', 'NNSSWW', 'OUTLAWS', 'PARADiGM', 'PARADIGM', 'PiKMiN', 'PiMoCK', 'PiZZA', 'PiZZADOX', 'PLAZA', 'POSTMORTEM', 'PRELUDE', 'PROPHET', 'PS5B', 'PUSSYCAT', 'PWZ', 'TENOKE', 'TENOKE1', 'THG', 'TiNYiSO', 'TRSi', 'TSC', 'RELOADED', 'RAZOR', 'Razor1911', 'RAZORCD', 'RazorDOX', 'ReVOLVeR', 'RiTUEL', 'RUNE', 'SCRUBS', 'SiLENTGATE', 'SiMPLEX', 'SKIDROW', 'SMACKs', 'Souldrinker', 'SPLATTER', 'SPLATTERKiNGS', 'STEAMPUNKS', 'STRANGE', 'SUXXORS', 'TDUJAM', 'TECHNiC', 'TEDOX', 'TNT', 'VACE', 'VENGEANCE', 'VENOM', 'ViTALiTY', 'VREX', 'Unleashed', 'YOUCANTNUKE', 'ZEKE'
+		'0RANGECHiCKEN', '0x0007', '0x0815', '1C', 'ABSiSO', 'ACTiVATED', 'ADDONiA', 'ALiAS', 'ANOMALY', 'AUGETY',
+		'AVENGED', 'BACKLASH', 'bADkARMA', 'Bamboocha', 'BAT', 'BAZOOKA', 'BFHiSO', 'BiTE', 'BLASTCiTY', 'BReWErS',
+		'BREWS', 'BREWZ', 'CiFE', 'CLANDESTiNE', 'CLONECD', 'CLS', 'CODEX', 'COGENT', 'CUBiC', 'CXZiSO',
+		'DarKmooN', 'DARKSiDERS', 'DARKZER0', 'DDumpers', 'DELiGHT', 'DEViANCE', 'DINOByTES', 'DOGE', 'DUPLEX', 'DVN',
+		'DVNiSO', 'DYNAMIX', 'ENiGMA', 'FANiSO', 'FAS', 'FASiSO', 'FASDOX', 'FCKDRM', 'FIX_LTD', 'FLT', 'FLTDOX',
+		'GENESIS', 'gimpsRus', 'GMiSO', 'GOW', 'GREENPEACE', 'HATRED', 'HBD', 'HEiST', 'HHT', 'HI2U', 'HOODLUM', 'HR',
+		'HYBRID', 'I_KnoW', 'iMMERSiON', 'iNLAWS', 'iTWINS', 'JAGDOX', 'JAGUAR', 'Kirin', 'LaKiTu', 'LiGHTFORCE',
+		'LUMA', 'MOEMOE', 'MONEV', 'MoNGoLS', 'MYSTERY', 'MYTH', 'N0DRM', 'NiiNTENDO', 'NNDOX', 'NNSSWW', 'OUTLAWS',
+		'PARADiGM', 'PARADIGM', 'PiKMiN', 'PiMoCK', 'PiZZA', 'PiZZADOX', 'Playable', 'PLAYMAGiC', 'PLAZA', 'POSTMORTEM',
+		'PRELUDE', 'ProCiSiON', 'PROPHET', 'PS5B', 'PSFR33', 'PUSSYCAT', 'PWZ', 'RESPAWN', 'TCD', 'TCGiSO', 'TENOKE',
+		'TENOKE1', 'THG', 'TiNYiSO', 'TRSi', 'TSC', 'RELOADED', 'RAZOR', 'Razor1911', 'RAZORCD', 'RazorDOX', 'ReVOLVeR',
+		'RiTUEL', 'RUNE', 'SCRUBS', 'SiLENTGATE', 'SiMPLEX', 'SKIDROW', 'SMACKs', 'Souldrinker', 'SPLATTER',
+		'SPLATTERKiNGS', 'STEAMPUNKS', 'STRANGE', 'SUXXORS', 'TDUJAM', 'TECHNiC', 'TEDOX', 'TNT', 'VACE', 'VENGEANCE',
+		'VENOM', 'ViTALiTY', 'VREX', 'Unleashed', 'WiiZARD', 'YOUCANTNUKE', 'ZEKE',
 	];
 
 	const GROUPS_APPS = [
-		'ACME', 'AGAiN', 'AMPED', 'BEAN', 'BLiZZARD', 'BLZiSO', 'BRD', 'BTCR', 'BTCRiSO', 'CADZ', 'CAFE', 'CaviaR', 'CNC', 'CORE', 'CRD', 'CROSSFiRE', 'CYGiSO', 'DAMN', 'DARKLEASH', 'DIGERATI', 'DiSTiNCT', 'DSi', 'dT', 'DVT', 'DVTiSO', 'EAT', 'ECLiPSE', 'ECU', 'ECZ', 'EMBRACE', 'ENFUSiA', 'EPS', 'EQUiNOX', 'EXPANSION', 'EXPLOSiON', 'F4CG', 'FALLEN', 'FCN', 'HERiTAGE', 'HOTiSO', 'iNDiSO', 'iNFECTED', 'iNTENSiON', 'ISO', 'ISOBelix', 'iSOTOPE', 'LaTeX', 'LAXiTY', 'LND', 'LUCiD', 'Lz0', 'Lz0PDA', 'MAS', 'MASCHiNE', 'MAGNETiC', 'MAGNiTUDE', 'MESMERiZE', 'MIDNIGHT', 'MSGPDA', 'NGEN', 'NiTROUS', 'ORiON', 'PARADOX', 'PFT', 'PGC', 'PH', 'PROPHECY', 'RENEGADE', 'rG', 'RINDVIEH', 'RiSE', 'RLTS', 'ROR', 'RORiSO', 'SCOTCH', 'SCRiPTMAFiA', 'SONiTUS', 'SoSISO', 'SSG', 'SUBSTANCE', 'TBE', 'TE', 'TFTDOX', 'TFTISO', 'TMG', 'TNO', 'TSZ', 'TZ7iSO', 'ViRiLiTY', 'UCF', 'UnderPl', 'XFORCE', 'XiSO', 'ZWT', 'ZWTiSO', 'ZZGiSO'
+		'ACME', 'AGAiN', 'AMPED', 'BEAN', 'BLiZZARD', 'BLZiSO', 'BONDYE', 'BRD', 'BTCR', 'BTCRiSO', 'BYTE', 'CADZ', 'CAFE',
+		'CaviaR', 'CGM', 'CNC', 'CODePDA', 'CORE', 'CRD', 'CROSSFiRE', 'CYGiSO', 'DAMN', 'DARKLEASH', 'DIGERATI',
+		'DiSTiNCT', 'DSi', 'dT', 'DVT', 'DVTiSO', 'EAT', 'ECLiPSE', 'ECU', 'ECZ', 'EMBRACE', 'EMSPDA', 'ENFUSiA', 'EPS',
+		'EQUiNOX', 'EXPANSION', 'EXPLOSiON', 'F4CG', 'FALLEN', 'FCN', 'FSOCIETY', 'GiZPDA', 'HERiTAGE',
+		'HOTiSO', 'iNDiSO', 'iNFECTED', 'iNTENSiON', 'iOSPDA', 'iPWNPDA', 'ISO', 'ISOBelix', 'iSOTOPE', 'KiNETiC', 'LaTeX',
+		'LAXiTY', 'LND', 'LUCiD', 'Lz0', 'Lz0PDA', 'MAS', 'MASCHiNE', 'MAGNETiC', 'MAGNiTUDE', 'MESMERiZE', 'MIDNIGHT',
+		'MSGPDA', 'NAViGON', 'NGEN', 'NGNPDA', 'NiTROUS', 'oNePiEcEPDA', 'ORiON', 'PARADOX', 'PFT', 'PGC', 'PH',
+		'PROPHECY', 'RENEGADE', 'rG', 'rGPDA', 'RINDVIEH', 'RiSE', 'RLTS', 'ROR', 'RORiSO', 'SCOTCH', 'SCRiPTMAFiA',
+		'SONiTUS', 'SoSISO', 'SSG', 'SUBSTANCE', 'TBE', 'TBEPDA', 'TE', 'TFTDOX', 'TFTISO', 'TMG', 'TNO', 'TSZ',
+		'TUkEY', 'TZ7iSO', 'UP2DATE', 'V5PDA', 'ViRiLiTY', 'UCF', 'UnderPl', 'XFORCE', 'XiSO', 'ZWT', 'ZWTiSO', 'ZZGiSO',
 	];
 
 	// Put together some flag/format arrays for better type parsing.

@@ -108,3 +108,10 @@ test( 'Anime section survives a TV episode match', function () {
 	expect( $parser->get( 'type' ) )->toBe( 'TV' )
 		->and( $parser->get( 'section' ) )->toBe( 'ANiME' );
 } );
+
+test( 'A group starting with a dot cannot identify anime', function () {
+	$parser = new ReleaseParser( 'Samurai.7.Ep09-.Anime_People', 'PRE' );
+
+	expect( $parser->get( 'group' ) )->toBe( 'NOGRP' )
+		->and( $parser->get( 'type' ) )->toBe( 'TV' );
+} );

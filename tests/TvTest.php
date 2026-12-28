@@ -348,6 +348,7 @@ test( 'A dot in the group name does not match a letter in the title', function (
 	$parser = new ReleaseParser( 'Show.S01E01.German.Ordinary.1080p-O.dinary', 'tv' );
 
 	expect( $parser->get( 'language' ) )->toBeNull()
+		->and( $parser->get( 'group' ) )->toBe( 'O.dinary' )
 		->and( $parser->get( 'title_extra' ) )->toBe( 'German Ordinary' );
 } );
 
@@ -400,4 +401,26 @@ test( 'An NHL episode containing vs remains TV', function () {
 
 	expect( $parser->get( 'type' ) )->toBe( 'TV' )
 		->and( $parser->get( 'section' ) )->toBe( 'TV-XViD' );
+} );
+
+test( 'A hyphenated series title and episode metadata do not form a group', function () {
+	$parser = new ReleaseParser( 'The.Baby-Sitters.Club.2020.S01E02.DUTCH.1080p.WEB', 'TV-HD' );
+
+	expect( $parser->get( 'group' ) )->toBe( 'NOGRP' )
+		->and( $parser->get( 'title' ) )->toBe( 'The Baby-Sitters Club' )
+		->and( $parser->get( 'season' ) )->toBe( 1 )
+		->and( $parser->get( 'episode' ) )->toBe( 2 )
+		->and( $parser->get( 'language' ) )->toBe( [ 'nl' => 'Dutch' ] );
+} );
+
+test( 'A single zero is a numeric group name', function () {
+	$parser = new ReleaseParser( 'Supernanny.S04E02.PDTV.XviD-0', 'TV-XViD' );
+
+	expect( $parser->get( 'group' ) )->toBe( '0' );
+} );
+
+test( 'A long alphanumeric group is preserved in full', function () {
+	$parser = new ReleaseParser( 'The.Curse.2023.S01E09.2160p.WEB.H265-TheNurseHasACurseThatSheCanOnlyConverseInReverseItsTheWorst', 'TV-WEB-HD-X265' );
+
+	expect( $parser->get( 'group' ) )->toBe( 'TheNurseHasACurseThatSheCanOnlyConverseInReverseItsTheWorst' );
 } );
