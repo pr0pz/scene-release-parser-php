@@ -49,7 +49,8 @@ test( 'XXX #4 - VR180 with 3630p resolution', function () {
 	$parser = new ReleaseParser( 'VirtualTaboo.26.06.16.Boni.XXX.VR180.3630p.MP4-Narcos', 'XXX' );
 
 	expect( $parser->get( 'flags' ) )->toBe( [ 'VR180', 'XXX' ] )
-		->and( $parser->get( 'resolution' ) )->toBe( '3630p' );
+		->and( $parser->get( 'resolution' ) )->toBe( '3630p' )
+		->and( $parser->get( 'section' ) )->toBe( 'XXX-HD' );
 } );
 
 test( 'XXX #5 - Hyphenated imageset publisher takes precedence over music', function () {

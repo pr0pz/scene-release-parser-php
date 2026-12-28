@@ -2,6 +2,14 @@
 
 use ReleaseParser\ReleaseParser;
 
+test( 'A month in a WEB movie title and the release year do not imply TV', function () {
+	$parser = new ReleaseParser( 'Goodbye.June.2025.POLISH.WEB.H264-FLAME', 'X264' );
+
+	expect( $parser->get( 'title' ) )->toBe( 'Goodbye June' )
+		->and( $parser->get( 'type' ) )->toBe( 'Movie' )
+		->and( $parser->get( 'section' ) )->toBe( 'X264' );
+} );
+
 test( 'Movies #1', function () {
 	$parser = new ReleaseParser( 'Harry.Potter.und.die.Kammer.des.Schreckens.TS.Line.Dubbed.German.INTERNAL.VCD.CD2.REPACK-TGSC', 'Apps' );
 

@@ -568,6 +568,40 @@ test( 'Music #64 - Four-digit day leaves the date unset', function () {
 		->and( $parser->get( 'type' ) )->toBe( 'Music' );
 } );
 
+test( 'Trainer in an artist name keeps the music classification', function () {
+	$parser = new ReleaseParser( 'Tom_Trainer_-_Promising_Future-(NS031)-WEB-2023-ZzZz', 'MP3-WEB' );
+
+	expect( $parser->get( 'title' ) )->toBe( 'Tom Trainer' )
+		->and( $parser->get( 'type' ) )->toBe( 'Music' )
+		->and( $parser->get( 'section' ) )->toBe( 'MP3-WEB' );
+} );
+
+test( 'Vinyl pressing size is cleared from TV fields', function () {
+	$parser = new ReleaseParser( 'Brixton-E-Techno-De-(HOLZ-077)-2x12-Vinyl-2004-OXD', 'TV-ViNYL' );
+
+	expect( $parser->get( 'source' ) )->toBe( 'Vinyl' )
+		->and( $parser->get( 'season' ) )->toBeNull()
+		->and( $parser->get( 'episode' ) )->toBeNull()
+		->and( $parser->get( 'type' ) )->toBe( 'Music' )
+		->and( $parser->get( 'section' ) )->toBe( 'MP3-ViNYL' );
+} );
+
+test( 'FLAC pressing with an explicit inch tag identifies the vinyl source', function () {
+	$parser = new ReleaseParser( 'Boris-Absolutego-REISSUE_REMASTERED-2x12_INCH_VINYL-FLAC-2020-FiXIE', 'TV' );
+
+	expect( $parser->get( 'source' ) )->toBe( 'Vinyl' )
+		->and( $parser->get( 'type' ) )->toBe( 'Music' )
+		->and( $parser->get( 'section' ) )->toBe( 'FLAC-ViNYL' );
+} );
+
+test( 'Pocket at the end of a track name stays in the title', function () {
+	$parser = new ReleaseParser( 'Jordan_Weiss-In_The_Pocket-2008-C4' );
+
+	expect( $parser->get( 'title_extra' ) )->toBe( 'In The Pocket' )
+		->and( $parser->get( 'device' ) )->toBeNull()
+		->and( $parser->get( 'type' ) )->toBe( 'Music' );
+} );
+
 test( 'Vinyl uses the album label', function () {
 	$parser = new ReleaseParser( 'Vengaboys_-_Kiss-Vinyl-1999-NBD', 'MP3-ViNYL' );
 

@@ -118,6 +118,92 @@ test( 'Mobile OS selects the mobile section without a device', function () {
 		->and( $parser->get( 'section' ) )->toBe( 'APPS-MOBiLE' );
 } );
 
+test( 'iPad suffix identifies iOS software despite a 0day hint', function () {
+	$parser = new ReleaseParser( 'Autodesk.Inc.SketchBook.Pro.v1.3.3.iPad-Lz0PDA', 'APPS-0DAY' );
+
+	expect( $parser->get( 'os' ) )->toBe( 'iOS' )
+		->and( $parser->get( 'type' ) )->toBe( 'App' )
+		->and( $parser->get( 'section' ) )->toBe( 'APPS-MOBiLE' );
+} );
+
+test( 'iPad followed by iPod Touch identifies iOS software', function () {
+	$parser = new ReleaseParser( 'Bug.Princess.2.v1.0.4.iPad.iPod.Touch-oNePiEcEPDA', 'APPS-0DAY' );
+
+	expect( $parser->get( 'os' ) )->toBe( 'iOS' )
+		->and( $parser->get( 'section' ) )->toBe( 'APPS-MOBiLE' );
+} );
+
+test( 'HDR in a PDA camera app name keeps the iPad classification', function () {
+	$parser = new ReleaseParser( 'Lucky.Clan.Top.Camera.HDR.and.Slow.Shutter.for.iPad.v4.1.iPad-Lz0PDA', 'APPS-0DAY' );
+
+	expect( $parser->get( 'title' ) )->toBe( 'Lucky Clan Top Camera HDR and Slow Shutter for iPad' )
+		->and( $parser->get( 'type' ) )->toBe( 'App' )
+		->and( $parser->get( 'section' ) )->toBe( 'APPS-MOBiLE' );
+} );
+
+test( 'iPad inside a desktop product name stays in the title', function () {
+	$parser = new ReleaseParser( 'Xilisoft.iPad.Magic.Platinum.v5.7.16.Incl.Keygen-AMPED', 'APPS-0DAY' );
+
+	expect( $parser->get( 'title' ) )->toBe( 'Xilisoft iPad Magic Platinum' )
+		->and( $parser->get( 'os' ) )->toBeNull()
+		->and( $parser->get( 'section' ) )->toBe( 'APPS-0DAY' );
+} );
+
+test( 'Desktop OS takes precedence over a phone in the product name', function () {
+	$parser = new ReleaseParser( 'AnyMP4.iPhone.Data.Recovery.v7.3.28.for.MacOSX-BEAN', 'APPS-0DAY' );
+
+	expect( $parser->get( 'title' ) )->toBe( 'AnyMP4 iPhone Data Recovery' )
+		->and( $parser->get( 'os' ) )->toBe( 'macOS' )
+		->and( $parser->get( 'section' ) )->toBe( 'APPS-0DAY' );
+} );
+
+test( 'PDA release retains PalmOS alongside Windows without a section hint', function () {
+	$parser = new ReleaseParser( 'Dataviz.Documents.To.Go.Premium.v9.000.Italian.WinALL.PalmOS5.Regged.Read.NFO-BiNPDA' );
+
+	expect( $parser->get( 'os' ) )->toBe( [ 'PalmOS', 'Windows' ] )
+		->and( $parser->get( 'section' ) )->toBe( 'APPS-MOBiLE' );
+} );
+
+test( 'Pocket PC software stays in the mobile section', function () {
+	$parser = new ReleaseParser( 'Resco.mForms.DesignerClient.v.1.0.ALL.PPC.Retail-COREPDA', 'APPS-MOBiLE' );
+
+	expect( $parser->get( 'device' ) )->toBe( 'Pocket PC' )
+		->and( $parser->get( 'type' ) )->toBe( 'App' )
+		->and( $parser->get( 'section' ) )->toBe( 'APPS-MOBiLE' );
+} );
+
+test( 'PPC on macOS identifies the processor', function () {
+	$parser = new ReleaseParser( 'VoodooPad.v2.5.3.Multilanguage.MacOSX.PPC.Cracked-HS', 'APPS-0DAY' );
+
+	expect( $parser->get( 'os' ) )->toBe( 'macOS' )
+		->and( $parser->get( 'device' ) )->toBeNull()
+		->and( $parser->get( 'section' ) )->toBe( 'APPS-0DAY' );
+} );
+
+test( 'J2ME screen dimensions are cleared from TV fields', function () {
+	$parser = new ReleaseParser( 'Glu.Mobile.Super.Political.Boxing.240x320.v1.0.4.S60v3.J2ME.Retail-BiNPDA' );
+
+	expect( $parser->get( 'season' ) )->toBeNull()
+		->and( $parser->get( 'episode' ) )->toBeNull()
+		->and( $parser->get( 'type' ) )->toBe( 'App' )
+		->and( $parser->get( 'section' ) )->toBe( 'APPS-MOBiLE' );
+} );
+
+test( 'Keygen from an app group overrides a GAMES-DOX hint', function () {
+	$parser = new ReleaseParser( 'Understand.for.Jovial.v1.4.319.Solaris.Incl.Keygenerator-TMG', 'GAMES-DOX' );
+
+	expect( $parser->get( 'type' ) )->toBe( 'App' )
+		->and( $parser->get( 'section' ) )->toBe( 'APPS' );
+} );
+
+test( 'SMS in an application name stays in the title', function () {
+	$parser = new ReleaseParser( 'MERCUR.SMS-Pager.Gateway.v1.1.incl.Keygen-iNTENSiON' );
+
+	expect( $parser->get( 'title' ) )->toBe( 'MERCUR SMS-Pager Gateway' )
+		->and( $parser->get( 'device' ) )->toBeNull()
+		->and( $parser->get( 'section' ) )->toBe( 'APPS' );
+} );
+
 test( 'Cover flag takes precedence over the app type', function () {
 	$parser = new ReleaseParser( 'SF.CD-Cover.v2.01.Win9xNT.Registered-TRPS' );
 

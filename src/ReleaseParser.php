@@ -9,7 +9,7 @@ use Exception;
  *
  * @package ReleaseParser
  * @author Wellington Estevo
- * @version 1.10.1
+ * @version 1.11.0
  */
 
 class ReleaseParser extends ReleasePatterns
@@ -77,6 +77,12 @@ class ReleaseParser extends ReleasePatterns
 			if ( $flags !== $this->get( 'flags' ) ) $this->parseLanguage();
 		}
 
+		// Normalize legacy hints before using them as type or section fallbacks.
+		$section = match ( strtoupper( $section ) ) {
+			'0DAY' => 'APPS-0DAY',
+			'TV-WEB-SD-X264' => 'TV-WEB-X264',
+			default => $section,
+		};
 		$this->parseType( $section );
 		if ( $this->get( 'type' ) === 'Music' )
 		{
@@ -550,6 +556,12 @@ class ReleaseParser extends ReleasePatterns
 		if ( $this->isType( 'bookware' ) ) return;
 
 		$os = $this->parseAttribute( self::OS );
+		// Phone names in desktop utilities often describe the supported device.
+		if ( is_array( $os ) && !$this->isPdaGroup() )
+		{
+			$desktop = array_values( array_diff( $os, self::OS_MOBILE ) );
+			if ( $desktop ) $os = count( $desktop ) === 1 ? $desktop[0] : $desktop;
+		}
 		if ( !empty( $os ) ) $this->set( 'os', $os );
 	}
 
@@ -716,10 +728,63 @@ class ReleaseParser extends ReleasePatterns
 		return false;
 	}
 
+	private function isPdaGroup(): bool
+	{
+		return str_ends_with( strtoupper( $this->get( 'group' ) ), 'PDA' );
+	}
+
+	private function isMobile(): bool
+	{
+		if ( $this->has( 'device' ) )
+			return ( self::SECTION_DEVICES[ $this->get( 'device' ) ] ?? '' ) === 'APPS-MOBiLE';
+
+		$format = $this->get( 'format' );
+		if ( $format === 'Java Platform, Micro Edition' ) return true;
+		if ( $format === 'Java' && $this->isPdaGroup() ) return true;
+
+		return $this->hasAttribute( self::OS_MOBILE, 'os' ) &&
+			!$this->hasAttribute( self::FORMATS_VIDEO, 'format' ) &&
+			( !$this->has( 'resolution' ) || $this->has( 'version' ) );
+	}
+
 	private function parseType( string $section ): void
 	{
-		// 1st: guesss type by rls name
+		// PPC also denotes PowerPC or a video encoded for playback on a Pocket PC.
+		if (
+			$this->get( 'device' ) === 'Pocket PC' &&
+			(
+				( !$this->isPdaGroup() && array_diff( (array) $this->get( 'os' ), self::OS_MOBILE ) ) ||
+				$this->hasAttribute( [ 'DVDRip', 'BDRip', 'DVB', 'HDTV' ], 'source' ) ||
+				$this->has( 'resolution' ) ||
+				$this->hasAttribute( self::FORMATS_VIDEO, 'format' )
+			)
+		) $this->set( 'device', null );
+
+		// Trainer can be part of an episode title or an artist's name.
+		if (
+			$this->hasAttribute( 'TRAiNER', 'flags' ) &&
+			(
+				$this->hasAttribute( self::FORMATS_VIDEO, 'format' ) ||
+				$this->hasAttribute( [ 'DVDR', 'Bluray' ], 'format' ) ||
+				// Require an explicit season marker here, since 4x4 also occurs in game names.
+				( $this->has( 'episode' ) && preg_match( self::REGEX_SEASON, $this->get( 'release' ), $matches ) && !empty( $matches[1] ) ) ||
+				$this->hasAttribute( self::FORMATS_MUSIC, 'format' ) ||
+				( $this->has( 'year' ) && $this->has( 'source' ) && !$this->has( 'device' ) && $this->isType( 'music' ) )
+			)
+		) $this->removeFlag( 'TRAiNER' );
+
 		$type = $this->guessTypeByParsedAttributes();
+		// Screen sizes can resemble episodes, and PDA app names can contain video tags like HDR.
+		if (
+			( in_array( $type, [ '', 'App', 'Game', 'TV' ], true ) || ( $type === 'Movie' && $this->isPdaGroup() ) ) &&
+			$this->isMobile()
+		)
+		{
+			$type = 'App';
+			$this->set( 'season', null );
+			$this->set( 'episode', null );
+		}
+
 		// 2nd: no type found? guess by section
 		$type = empty( $type ) ? $this->guessTypeBySection( $section ) : $type;
 		// 3rd: set parsed type or default to Movie
@@ -815,11 +880,14 @@ class ReleaseParser extends ReleasePatterns
 			{
 				$type = 'App';
 			}
-			else if (
-				$this->has('episode') &&
-				$this->has('season')
-			) {
-				$type = 'TV';
+			else if ( $this->has( 'episode' ) && $this->has( 'season' ) )
+			{
+				// The NxN season pattern also matches pressing sizes such as 2x12.
+				$vinyl = $this->hasAttribute( self::SOURCES_VINYL, 'source' ) &&
+					!$this->has( 'resolution' ) &&
+					( !$this->has( 'format' ) || $this->hasAttribute( self::FORMATS_MUSIC, 'format' ) ) &&
+					preg_match( self::REGEX_SEASON, $this->get( 'release' ), $matches ) && isset( $matches[2] );
+				$type = $vinyl ? 'Music' : 'TV';
 			}
 			else if (
 				!empty( $this->get( 'resolution') ) ||
@@ -928,12 +996,19 @@ class ReleaseParser extends ReleasePatterns
 		{
 			$type = !empty( $this->get( 'resolution' ) ) ? 'MusicVideo' : 'Music';
 		}
-		// Has date and a resolution? probably TV
+		// Dated WEB broadcasts can omit the resolution.
 		else if (
-			!empty( $this->get( 'date' ) ) &&
-			!empty( $this->get( 'resolution' ) ) )
+			$this->has( 'date' ) &&
+			(
+				$this->has( 'resolution' ) ||
+				(
+					$this->get( 'source' ) === 'WEB' &&
+					$this->hasAttribute( self::FORMATS_VIDEO, 'format' ) &&
+					preg_match( '/[._(-]' . self::REGEX_DATE . '[._)-]/ix', $this->get( 'release' ) )
+				)
+			)
+		)
 		{
-			// Default to TV
 			$type = 'TV';
 		}
 		// Not TV, so first check for movie related flags
@@ -1047,7 +1122,7 @@ class ReleaseParser extends ReleasePatterns
 			if ( $format === 'XViD' ) return 'TV-XViD';
 
 			$section = 'TV';
-			if ( $source && $source !== 'BLURAY' ) $section .= '-' . $source;
+			if ( $source === 'WEB' ) $section .= '-WEB';
 			$section .= $hd;
 			if ( $format && !in_array( $format, [ 'VCD', 'SVCD', 'AVC', 'MP3', 'FLAC' ], true ) )
 				$section .= '-' . $format;
@@ -1085,17 +1160,22 @@ class ReleaseParser extends ReleasePatterns
 		if ( $type === 'Game' || $type === 'App' )
 		{
 			if ( $device ) return $device;
+			if ( $section === 'APPS-MOBiLE' || $this->isMobile() ) return 'APPS-MOBiLE';
 			if ( $type === 'Game' )
 			{
 				if ( $zeroDay ) return 'GAMES-0DAY';
+				if ( $this->hasAttribute( [ 'TRAiNER', 'DOX', 'Update' ], 'flags' ) ) return 'GAMES-DOX';
 				if ( $section && stripos( $this->get( 'release' ), $section ) === false && !empty( $this->get( 'version' ) ) )
 					return 'GAMES-DOX';
 				return 'GAMES';
 			}
 
+			if (
+				$section === 'GAMES-DOX' &&
+				$this->hasAttribute( 'KEYGEN', 'flags' ) &&
+				in_array( $group, self::GROUPS_APPS, true )
+			) return 'APPS';
 			if ( !$zeroDay && str_contains( $section, 'GAMES' ) ) return $section;
-			if ( in_array( $this->get( 'os' ), [ 'Android', 'BlackBerry', 'iOS', 'PalmOS', 'Symbian', 'WebOS' ], true ) )
-				return 'APPS-MOBiLE';
 			return $zeroDay ? 'APPS-0DAY' : 'APPS';
 		}
 
@@ -1665,6 +1745,13 @@ class ReleaseParser extends ReleasePatterns
 				if ( $type === 'format' || $type === 'resolution' ) return $attrKey;
 				if ( $type === 'source' )
 				{
+					// Vinyl can occur in an episode title before the actual video source.
+					if (
+						in_array( $attrKey, self::SOURCES_VINYL, true ) &&
+						$this->has( 'season' ) && $this->has( 'episode' ) &&
+						$this->hasAttribute( self::FORMATS_VIDEO, 'format' )
+					) continue;
+
 					// Stan can be a player's first name. Keep it only if no later source matches.
 					if ( $attrKey !== 'Stan' || stripos( $this->get( 'release' ), '.vs.' ) === false || !$this->isType( 'sports' ) )
 						return $attrKey;

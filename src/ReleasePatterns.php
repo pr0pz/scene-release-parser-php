@@ -6,7 +6,7 @@ namespace ReleaseParser;
  *
  * @package ReleaseParser
  * @author Wellington Estevo
- * @version 1.10.0
+ * @version 1.11.0
  */
 
 class ReleasePatterns {
@@ -128,7 +128,7 @@ class ReleasePatterns {
 
 	// Map parsed attributes to PreDB section names.
 	protected const SECTION_HD = [
-		'720p', '1080i', '1080p', '1920p', '2160p', '2700p', '2880p', '3072p', '3160p', '3600p', '4320p',
+		'720p', '1080i', '1080p', '1920p', '2160p', '2700p', '2880p', '3072p', '3160p', '3600p', '3630p', '4096p', '4320p',
 	];
 	protected const SECTION_FORMATS = [
 		'MDVDR' => 'MDVDR', 'DVDR' => 'DVDR', 'MViD' => 'MViD', 'FLAC' => 'FLAC', 'MP3' => 'MP3', 'AVC' => 'AVC',
@@ -144,18 +144,27 @@ class ReleasePatterns {
 		'WOW tv', 'YouTube Red',
 	];
 	protected const SOURCES_VINYL = [ 'LP', 'Maxi Single', 'VLS', 'Vinyl' ];
+	protected const OS_MOBILE = [
+		'Android', 'BlackBerry', 'iOS', 'PalmOS', 'Symbian', 'WebOS', 'Windows CE', 'Windows Mobile',
+	];
 	protected const SECTION_DEVICES = [
 		'Nintendo DS' => 'NDS', 'Nintendo 3DS' => '3DS', 'Nintendo GameBoy' => 'GBC', 'Nintendo GameBoy Color' => 'GBC',
 		'Nintendo GameBoy Advanced' => 'GBA', 'Nintendo Gamecube' => 'NGC', 'Nintendo Switch' => 'NSW',
-		'Nintendo WII' => 'Wii', 'Nintendo WII-U' => 'Wii', 'Nokia N-Gage' => 'APPS-MOBiLE',
+		'Nintendo WII' => 'Wii', 'Nintendo WII-U' => 'Wii',
+		'Nokia N-Gage' => 'APPS-MOBiLE', 'Pocket PC' => 'APPS-MOBiLE',
 		'Playstation' => 'PSX', 'Playstation 2' => 'PS2', 'Playstation 3' => 'PS3', 'Playstation 4' => 'PS4',
 		'Playstation 5' => 'PS5', 'Playstation Portable' => 'PSP', 'Playstation Vita' => 'PSV',
 		'Microsoft Xbox' => 'XBOX', 'Microsoft Xbox One' => 'XBOX', 'Microsoft Xbox360' => 'XBOX', 'Sega Dreamcast' => 'DC',
 		'Nintendo Entertainment System' => 'GAMES-NiNTENDO', 'Nintendo iQue Player' => 'GAMES-NiNTENDO',
 		'Super Nintendo Entertainment System' => 'GAMES-NiNTENDO',
-		'3DO' => 'GAMES-CONSOLE', 'Bandai WonderSwan Color' => 'GAMES-CONSOLE', 'Sega Mega CD' => 'GAMES-CONSOLE',
-		'Sega Mega Drive' => 'GAMES-CONSOLE', 'Sega Saturn' => 'GAMES-CONSOLE', 'Tiger Telematics Gizmondo' => 'GAMES-CONSOLE',
-		'VTech V.Flash' => 'GAMES-CONSOLE',
+		'3DO' => 'GAMES-CONSOLE', 'Analogue Pocket' => 'GAMES-CONSOLE', 'Atari' => 'GAMES-CONSOLE',
+		'Atari Jaguar' => 'GAMES-CONSOLE', 'Bandai WonderSwan Color' => 'GAMES-CONSOLE',
+		'Commodore Amiga' => 'GAMES-CONSOLE', 'Commodore Amiga CD32' => 'GAMES-CONSOLE',
+		'Commodore C64' => 'GAMES-CONSOLE', 'Commodore C264' => 'GAMES-CONSOLE', 'MSX' => 'GAMES-CONSOLE',
+		'NEC PC Engine' => 'GAMES-CONSOLE', 'Neo Geo' => 'GAMES-CONSOLE', 'Neo Geo CD' => 'GAMES-CONSOLE',
+		'Sega Master System' => 'GAMES-CONSOLE', 'Sega Mega CD' => 'GAMES-CONSOLE', 'Sega Mega Drive' => 'GAMES-CONSOLE',
+		'Sega Saturn' => 'GAMES-CONSOLE', 'Tiger Telematics Gizmondo' => 'GAMES-CONSOLE',
+		'VTech V.Flash' => 'GAMES-CONSOLE', 'ZX Spectrum' => 'GAMES-CONSOLE',
 	];
 
 	// Video/Audio source patterns
@@ -246,7 +255,7 @@ class ReleasePatterns {
 		'UHDTV' => 'A?UHD[._-]?TV',
 		'VHS' => 'VHS(?!.?scr|.?screener)(?:.?rip)?',
 		'VLS' => 'vls', // Vinyl Single
-		'Vinyl' => [ '(Complete[._-])?Vinyl', '12inch' ],
+		'Vinyl' => [ '(?:Complete[._-]|\d+x(?:7|10|12)[._-](?:inch[._-])?)?Vinyl', '12inch' ],
 		'VODRip' => [ 'VOD.?RIP', 'VODR' ],
 		'Web Single' => '(?:web[._-]single|single[._-](?:\d{2}bit[._-])?web)',
 		// If we have more than 1 source with WEB: the general WEB source needs to be the last one to be parsed
@@ -396,17 +405,17 @@ class ReleasePatterns {
 	// Game Console patterns
 	const DEVICE = [
 		'3DO' => '3DO',
-		'Analogue Pocket' => 'POCKET',
-		'Atari' => 'Atari\d*',
-		'Atari Jaguar' => 'JAG',
+		'Analogue Pocket' => '(?<=_)POCKET(?=-[\w.]+\z)',
+		'Atari' => 'Atari\d*$',
+		'Atari Jaguar' => '(?<=_)JAG(?=-[\w.]+\z)',
 		//'Bandai WonderSwan' => 'WS',
 		'Bandai WonderSwan Color' => 'WSC',
-		'Commodore Amiga' => 'AMIGA',
-		'Commodore Amiga CD32' => 'CD32',
-		'Commodore C64' => 'C64',
-		'Commodore C264' => 'C264',
-		'Neo Geo' => 'NEOGEO',
-		'Neo Geo CD' => 'NGCD',
+		'Commodore Amiga' => 'AMIGA$',
+		'Commodore Amiga CD32' => '(?<=_)CD32(?:_AMIGA)?$',
+		'Commodore C64' => 'C64$',
+		'Commodore C264' => 'C264$',
+		'Neo Geo' => 'NEOGEO$',
+		'Neo Geo CD' => 'NGCD$',
 		'Nintendo Entertainment System' => 'NES',
 		'Super Nintendo Entertainment System' => 'SNES',
 		'Nintendo GameBoy' => [ 'GB', 'GAMEBOY' ],
@@ -424,9 +433,9 @@ class ReleasePatterns {
 		'Playstation 5' => 'PS5',
 		'Playstation Portable' => 'PSP',
 		'Playstation Vita' => 'PSV$',
-		'Pocket PC' => 'PPC\d*',
+		'Pocket PC' => '(?:PPC|PocketPC)(?:200\d)?',
 		'Sega Dreamcast' => [ 'DC$', 'DREAMCAST' ],
-		'Sega Master System' => 'SMS$',
+		'Sega Master System' => '(?<=_)SMS(?=-[\w.]+\z)',
 		'Sega Mega CD' => 'MEGACD',
 		'Sega Mega Drive' => 'SMD',
 		'Sega Saturn' => 'SATURN$',
@@ -435,10 +444,10 @@ class ReleasePatterns {
 		'Microsoft Xbox' => 'xbox(?:.?dvdr?i?p?\d?|rip|full|cd|manual|pack)?',
 		'Microsoft Xbox One' => 'XBOXONE',
 		'Microsoft Xbox360' => [ 'XBOX.?360(?:.?dvd)?', 'X360' ],
-		'MSX' => 'MSX',
-		'ZX Spectrum' => 'ZXS',
+		'MSX' => 'MSX$',
+		'ZX Spectrum' => 'ZXS$',
 		// Higher prio (last has higher prio) for Wii + NDS, because of virtual console and release titles containing older consoles
-		'Nintendo DS' => '3?DS(?:.dsi)?',
+		'Nintendo DS' => [ 'DS(?:[._-]dsi)?', 'NDS(?:[._-]dsi)?$' ],
 		'Nintendo 3DS' => '(?:vc[._](?:\w+[._])?|new|n)?3DS(?!.max|max|.max\d|max\d)(?:ware)?',
 		'Nintendo WII' => '(?:vc[._](?:\w+[._])?)?Wiii?(.?dvd[r\d]?|clone|ware)?',
 		'Nintendo WII-U' => '(?:vc[._](?:\w+[._])?)?WII[._-]?U',
@@ -451,7 +460,7 @@ class ReleasePatterns {
 		'BlackBerry' => 'Blackberry',
 		'BSD' => '(?:Free|Net|Open)?BSD',
 		'HP-UX' => 'HPUX', // Hewlett Packard Unix
-		'iOS' => [ 'iOS', 'iPhone' ],
+		'iOS' => [ 'iOS', 'iPhone', 'iPad(?:[._-](?:iPad2|iPod[._-]Touch))?(?=-[\w.]+\z)' ],
 		'Linux' => 'Linux(?:es)?',
 		'macOS' => [ 'mac.(retail|iso|all|regged|incl|french|german|multi\w+)', 'mac$', 'ma?c[._-]?os[x\d]?', 'osx' ],
 		'PalmOS' => 'Palm[._-]?OS\d*',
@@ -465,7 +474,7 @@ class ReleasePatterns {
 		// win9xnt2000 / WinNT2kXPvista / Win2kXP2k3Vista / winxp98nt2kse / win2kxpvista / Win2KXP2003Vista / WinXP2k3Vista2k8
 		'Windows' => 'win(?:[.]?(?:[\d]+[\dxk]?|nt|all|dows|x[xp]|vista|[msp]e)){1,6}',
 		'Windows CE' => 'wince',
-		'Windows Mobile' => 'wm\d+([._-]?se)?',
+		'Windows Mobile' => '(?<!\()wm(?:200[2-6]|0?[2-6])(?:[._-]?se)?',
 	];
 
 	// Release language + language code patterns
@@ -651,7 +660,7 @@ class ReleasePatterns {
 		'Theatrical' => 'THEATRICAL',
 		'Trackfix' => 'TRACK.?FiX', // Music
 		'Trailer' => 'TRAILER',
-		'TRAiNER' => 'Trainer(?!.XXX)(?:.(?:%flags%))?',
+		'TRAiNER' => 'Trainer(?![._-](?:XXX|Simulator))(?:.(?:%flags%))?',
 		'Tutorial' => 'TUT(?:ORIALS?)?',
 		'TV Dubbed' => 'tv.?dubbed',
 		'Unabridged' => [ 'UNABRIDGED', 'Ungekuerzt' ], // Audiobook
@@ -833,7 +842,7 @@ class ReleasePatterns {
 	];
 
 	const GROUPS_GAMES = [
-		'0x0007', '0x0815', '1C', 'ABSiSO', 'ACTiVATED', 'ADDONiA', 'ALiAS', 'ANOMALY', 'AUGETY', 'AVENGED', 'BACKLASH', 'bADkARMA', 'Bamboocha', 'BAT', 'BAZOOKA', 'BFHiSO', 'BiTE', 'BLASTCiTY', 'BReWErS', 'BREWS', 'BREWZ', 'CiFE', 'CLONECD', 'CLS', 'CODEX', 'COGENT', 'CUBiC', 'CXZiSO', 'DARKSiDERS', 'DARKZER0', 'DELiGHT', 'DEViANCE', 'DINOByTES', 'DOGE', 'DVN', 'DVNiSO', 'DYNAMIX', 'ENiGMA', 'FANiSO', 'FAS', 'FASiSO', 'FASDOX', 'FCKDRM', 'FLT', 'FLTDOX', 'GENESIS', 'gimpsRus', 'GMiSO', 'GOW', 'GREENPEACE', 'HATRED', 'HBD', 'HEiST', 'HHT', 'HI2U', 'HOODLUM', 'HR', 'HYBRID', 'I_KnoW', 'iMMERSiON', 'iNLAWS', 'iTWINS', 'JAGDOX', 'JAGUAR', 'LiGHTFORCE', 'LUMA', 'MONEV', 'MYSTERY', 'MYTH', 'NiiNTENDO', 'NNSSWW', 'OUTLAWS', 'PiKMiN', 'PiMoCK', 'PiZZA', 'PiZZADOX', 'PLAZA', 'POSTMORTEM', 'PRELUDE', 'PROPHET', 'PS5B', 'PUSSYCAT', 'PWZ', 'TENOKE', 'TENOKE1', 'THG', 'TiNYiSO', 'TRSi', 'TSC', 'RELOADED', 'RAZOR', 'Razor1911', 'RAZORCD', 'RazorDOX', 'ReVOLVeR', 'RiTUEL', 'RUNE', 'SCRUBS', 'SiLENTGATE', 'SiMPLEX', 'SKIDROW', 'SMACKs', 'Souldrinker', 'SPLATTER', 'SPLATTERKiNGS', 'STEAMPUNKS', 'STRANGE', 'SUXXORS', 'TDUJAM', 'TECHNiC', 'TEDOX', 'TNT', 'VACE', 'VENGEANCE', 'VENOM', 'ViTALiTY', 'VREX', 'Unleashed', 'YOUCANTNUKE', 'ZEKE'
+		'0x0007', '0x0815', '1C', 'ABSiSO', 'ACTiVATED', 'ADDONiA', 'ALiAS', 'ANOMALY', 'AUGETY', 'AVENGED', 'BACKLASH', 'bADkARMA', 'Bamboocha', 'BAT', 'BAZOOKA', 'BFHiSO', 'BiTE', 'BLASTCiTY', 'BReWErS', 'BREWS', 'BREWZ', 'CiFE', 'CLONECD', 'CLS', 'CODEX', 'COGENT', 'CUBiC', 'CXZiSO', 'DARKSiDERS', 'DARKZER0', 'DELiGHT', 'DEViANCE', 'DINOByTES', 'DOGE', 'DVN', 'DVNiSO', 'DYNAMIX', 'ENiGMA', 'FANiSO', 'FAS', 'FASiSO', 'FASDOX', 'FCKDRM', 'FLT', 'FLTDOX', 'GENESIS', 'gimpsRus', 'GMiSO', 'GOW', 'GREENPEACE', 'HATRED', 'HBD', 'HEiST', 'HHT', 'HI2U', 'HOODLUM', 'HR', 'HYBRID', 'I_KnoW', 'iMMERSiON', 'iNLAWS', 'iTWINS', 'JAGDOX', 'JAGUAR', 'LiGHTFORCE', 'LUMA', 'MONEV', 'MYSTERY', 'MYTH', 'NiiNTENDO', 'NNSSWW', 'OUTLAWS', 'PARADiGM', 'PARADIGM', 'PiKMiN', 'PiMoCK', 'PiZZA', 'PiZZADOX', 'PLAZA', 'POSTMORTEM', 'PRELUDE', 'PROPHET', 'PS5B', 'PUSSYCAT', 'PWZ', 'TENOKE', 'TENOKE1', 'THG', 'TiNYiSO', 'TRSi', 'TSC', 'RELOADED', 'RAZOR', 'Razor1911', 'RAZORCD', 'RazorDOX', 'ReVOLVeR', 'RiTUEL', 'RUNE', 'SCRUBS', 'SiLENTGATE', 'SiMPLEX', 'SKIDROW', 'SMACKs', 'Souldrinker', 'SPLATTER', 'SPLATTERKiNGS', 'STEAMPUNKS', 'STRANGE', 'SUXXORS', 'TDUJAM', 'TECHNiC', 'TEDOX', 'TNT', 'VACE', 'VENGEANCE', 'VENOM', 'ViTALiTY', 'VREX', 'Unleashed', 'YOUCANTNUKE', 'ZEKE'
 	];
 
 	const GROUPS_APPS = [

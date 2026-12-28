@@ -2,6 +2,27 @@
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 1.11.0 - 2026-12-28
+
+### Added
+
+- Recognize iPad, Pocket PC, Windows Mobile, Symbian and J2ME releases as `APPS-MOBiLE`.
+- Map Amiga, C64, ZX Spectrum and more retro platforms to `GAMES-CONSOLE`.
+- Recognize dated WEB broadcasts without a resolution tag.
+
+### Fixed
+
+- Resolve bare `0DAY` hints to `APPS-0DAY` or `GAMES-0DAY`.
+- Recognize PARADiGM releases as games.
+- Normalize `TV-WEB-SD-X264` to `TV-WEB-X264`.
+- Recognize Nintendo DS suffixes and keep 3ds Max releases out of `NDS`.
+- Keep device names in desktop app titles and distinguish PowerPC from Pocket PC.
+- Classify game trainers and updates as `GAMES-DOX` and app keygens as `APPS`.
+- Preserve “Trainer” in game titles, episode names and artist names.
+- Classify vinyl pressings as `MP3-ViNYL` or `FLAC-ViNYL` and clear false episode numbers.
+- Preserve the video source when “Vinyl” appears in an episode title.
+- Treat 3630p and 4096p releases as HD.
+
 ## 1.10.1 - 2026-12-25
 
 ### Changed

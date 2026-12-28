@@ -90,6 +90,55 @@ test( 'TV #6 - Old season + episode pattern: 2x14', function () {
 		->and( $parser->get( 'type' ) )->toBe( 'TV' );
 } );
 
+test( 'Dated WEB video without a resolution is TV', function () {
+	$parser = new ReleaseParser( 'Coronation.Street.2016.08.31.WEB.x264-HEAT', 'PRE' );
+
+	expect( $parser->get( 'title' ) )->toBe( 'Coronation Street' )
+		->and( $parser->get( 'type' ) )->toBe( 'TV' )
+		->and( $parser->get( 'section' ) )->toBe( 'TV-WEB-X264' );
+} );
+
+test( 'Legacy TV-WEB-SD-X264 hint resolves to TV-WEB-X264', function () {
+	$parser = new ReleaseParser( 'The.Simpsons.QC.S34E05.FRENCH.WEB.H264-BAWLS', 'TV-WEB-SD-X264' );
+
+	expect( $parser->get( 'section' ) )->toBe( 'TV-WEB-X264' );
+} );
+
+test( 'Vinyl in the episode title leaves the WEB source intact', function () {
+	$parser = new ReleaseParser( 'The.Bidding.Room.S06E07.Vintage.Bear.Signed.Vinyl.and.Swagger.Stick.1080p.WEBRip.x264-CBFM' );
+
+	expect( $parser->get( 'title_extra' ) )->toBe( 'Vintage Bear Signed Vinyl and Swagger Stick' )
+		->and( $parser->get( 'season' ) )->toBe( 6 )
+		->and( $parser->get( 'episode' ) )->toBe( 7 )
+		->and( $parser->get( 'source' ) )->toBe( 'WEB' )
+		->and( $parser->get( 'section' ) )->toBe( 'TV-WEB-HD-X264' );
+} );
+
+test( 'Trainer in an episode title keeps the TV classification', function () {
+	$parser = new ReleaseParser( 'Die.Wilden.Kerle.2012.S02E04.Team.ohne.Trainer.German.720p.Webrip.x264-TVKiDS', 'TV-WEB-HD-X264' );
+
+	expect( $parser->get( 'title_extra' ) )->toBe( 'Team ohne Trainer' )
+		->and( $parser->get( 'flags' ) )->toBeNull()
+		->and( $parser->get( 'type' ) )->toBe( 'TV' )
+		->and( $parser->get( 'section' ) )->toBe( 'TV-WEB-HD-X264' );
+} );
+
+test( 'Explicit episode markers disambiguate Trainer without a codec', function () {
+	$parser = new ReleaseParser( 'Blue.Bloods.S05E09.MUL.Trainer-LETME', 'TV' );
+
+	expect( $parser->get( 'flags' ) )->toBeNull()
+		->and( $parser->get( 'type' ) )->toBe( 'TV' )
+		->and( $parser->get( 'section' ) )->toBe( 'TV' );
+} );
+
+test( 'PPC video retains the TV section', function () {
+	$parser = new ReleaseParser( 'Miami.Vice.S01E19.XViD.PPC-POCKETEERS', 'TV-XViD' );
+
+	expect( $parser->get( 'device' ) )->toBeNull()
+		->and( $parser->get( 'type' ) )->toBe( 'TV' )
+		->and( $parser->get( 'section' ) )->toBe( 'TV-XViD' );
+} );
+
 test( 'TV #7 - Whole season without episode', function () {
 	$parser = new ReleaseParser( 'Riverdale.US.S05.PROPER.FRENCH.WEB.x264-STRINGERBELL', 'tv' );
 
