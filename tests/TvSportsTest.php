@@ -200,3 +200,30 @@ test( 'Repeated abbreviations each get one period', function () {
 
 	expect( $parser->get( 'title_extra' ) )->toBe( 'Ohio St. Vs. Penn St.' );
 } );
+
+test( 'Cyclo-cross with a year before the event', function () {
+	$parser = new ReleaseParser( 'Cycling.Cyclo.Cross.2026.UCI.World.Cup.Besancon.Men.Elite.1080p.WEB.h264-EPOWORKS', 'X264-HD' );
+
+	expect( $parser->get( 'type' ) )->toBe( 'Sports' )
+		->and( $parser->get( 'section' ) )->toBe( 'SPORTS' )
+		->and( $parser->get( 'title' ) )->toBe( 'Cycling Cyclo Cross' )
+		->and( $parser->get( 'title_extra' ) )->toBe( 'UCI World Cup Besancon Men Elite' );
+} );
+
+test( 'UCI cyclo-cross with a year after the event', function () {
+	$parser = new ReleaseParser( 'Cycling.UCI.Cyclo.Cross.World.Cup.2026.Antwerpen.Men.Elite.1080p.WEB.h264-EPOWORKS', 'X264-HD' );
+
+	expect( $parser->get( 'type' ) )->toBe( 'Sports' )
+		->and( $parser->get( 'section' ) )->toBe( 'SPORTS' )
+		->and( $parser->get( 'title' ) )->toBe( 'Cycling UCI Cyclo Cross World Cup' )
+		->and( $parser->get( 'title_extra' ) )->toBe( 'Antwerpen Men Elite' );
+} );
+
+test( 'UEC cyclo-cross without a year', function () {
+	$parser = new ReleaseParser( 'Cycling.UEC.Cyclo.Cross.European.Championships.Men.Elite.1080p.WEB.h264-EPOWORKS', 'X264-HD' );
+
+	expect( $parser->get( 'type' ) )->toBe( 'Sports' )
+		->and( $parser->get( 'section' ) )->toBe( 'SPORTS' )
+		->and( $parser->get( 'title' ) )->toBe( 'Cycling UEC Cyclo Cross European Championships Men Elite' )
+		->and( $parser->get( 'title_extra' ) )->toBeNull();
+} );
