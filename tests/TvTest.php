@@ -90,6 +90,14 @@ test( 'TV #6 - Old season + episode pattern: 2x14', function () {
 		->and( $parser->get( 'type' ) )->toBe( 'TV' );
 } );
 
+test( 'Magazine in the series title does not imply an ebook', function () {
+	$parser = new ReleaseParser( 'People.Magazine.Investigates.S02E10.WEB.x264-CROSSFIT', 'TV-WEB-X264' );
+
+	expect( $parser->get( 'type' ) )->toBe( 'TV' )
+		->and( $parser->get( 'title' ) )->toBe( 'People Magazine Investigates' )
+		->and( $parser->get( 'section' ) )->toBe( 'TV-WEB-X264' );
+} );
+
 test( 'Dated WEB video without a resolution is TV', function () {
 	$parser = new ReleaseParser( 'Coronation.Street.2016.08.31.WEB.x264-HEAT', 'PRE' );
 
@@ -131,10 +139,22 @@ test( 'Explicit episode markers disambiguate Trainer without a codec', function 
 		->and( $parser->get( 'section' ) )->toBe( 'TV' );
 } );
 
-test( 'PPC video retains the TV section', function () {
+test( 'PPC video without a source is identified by its XviD format', function () {
 	$parser = new ReleaseParser( 'Miami.Vice.S01E19.XViD.PPC-POCKETEERS', 'TV-XViD' );
 
+	expect( $parser->get( 'source' ) )->toBeNull()
+		->and( $parser->get( 'format' ) )->toBe( 'XViD' )
+		->and( $parser->get( 'device' ) )->toBeNull()
+		->and( $parser->get( 'type' ) )->toBe( 'TV' )
+		->and( $parser->get( 'section' ) )->toBe( 'TV-XViD' );
+} );
+
+test( 'PPC video retains the TV section', function () {
+	$parser = new ReleaseParser( 'Desperate.Housewives.S01E10.HDTV.XviD.PPC.REPACK-LTV', 'TV-XViD' );
+
 	expect( $parser->get( 'device' ) )->toBeNull()
+		->and( $parser->get( 'title_extra' ) )->toBeNull()
+		->and( $parser->get( 'source' ) )->toBe( 'HDTV' )
 		->and( $parser->get( 'type' ) )->toBe( 'TV' )
 		->and( $parser->get( 'section' ) )->toBe( 'TV-XViD' );
 } );

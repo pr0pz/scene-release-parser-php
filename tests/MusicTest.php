@@ -484,7 +484,7 @@ test( 'Music #53 - Leading zero in a short year without a separate release year'
 
 	expect( $parser->get( 'date' ) )->toBeInstanceOf( DateTime::class )
 		->and( $parser->get( 'date' )->format( 'd.m.Y' ) )->toBe( '05.03.2006' )
-		->and( $parser->get( 'year' ) )->toBe( '2006' );
+		->and( $parser->get( 'year' ) )->toBe( 2006 );
 } );
 
 test( 'Music #54 - Promo with mixed separators before a maxi CD', function () {

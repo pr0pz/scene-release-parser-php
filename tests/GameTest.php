@@ -57,6 +57,13 @@ test( 'Game - Numbered Atari console', function () {
 		->and( $parser->get( 'section' ) )->toBe( 'GAMES-CONSOLE' );
 } );
 
+test( 'Game - SMS suffix identifies a Sega Master System release', function () {
+	$parser = new ReleaseParser( 'BlissFire_SMS-bADkARMA', 'GAMES' );
+
+	expect( $parser->get( 'device' ) )->toBe( 'Sega Master System' )
+		->and( $parser->get( 'section' ) )->toBe( 'GAMES-CONSOLE' );
+} );
+
 test( 'Game - NDS suffix identifies a Nintendo DS release', function () {
 	$parser = new ReleaseParser( 'Mega_Man_Star_Force_3_Red_Joker_USA_NDS-XPA', 'NDS' );
 
@@ -70,6 +77,19 @@ test( 'Game - PSV before the group identifies the console', function () {
 
 	expect( $parser->get( 'device' ) )->toBe( 'Playstation Vita' )
 		->and( $parser->get( 'title' ) )->toBe( 'Spy Hunter' );
+} );
+
+test( 'A Roman numeral before the console is part of the title', function () {
+	$parser = new ReleaseParser( 'Grand.Theft.Auto.V.PS3-DUPLEX', 'PS3' );
+
+	expect( $parser->get( 'title' ) )->toBe( 'Grand Theft Auto V' )
+		->and( $parser->get( 'version' ) )->toBeNull();
+} );
+
+test( 'V2 in the game name preserves the edition that follows', function () {
+	$parser = new ReleaseParser( 'Sniper.Elite.V2.Remastered.PS4-DUPLEX', 'PS4' );
+
+	expect( $parser->get( 'title' ) )->toBe( 'Sniper Elite V2 Remastered' );
 } );
 
 test( 'Game - Flags directly before the console stay out of the title', function () {
@@ -118,6 +138,13 @@ test( 'A game group identifies an update filed under APPS', function () {
 		->and( $parser->get( 'section' ) )->toBe( 'GAMES-DOX' );
 } );
 
+test( 'RAZORDOX update with F00 in the name remains a game', function () {
+	$parser = new ReleaseParser( 'Warhammer.Firwarrior.F00.Update-RAZORDOX', 'GAMES-DOX' );
+
+	expect( $parser->get( 'type' ) )->toBe( 'Game' )
+		->and( $parser->get( 'section' ) )->toBe( 'GAMES-DOX' );
+} );
+
 test( 'Trainer without a version selects GAMES-DOX', function () {
 	$parser = new ReleaseParser( '007.First.Light.Plus.5.Trainer-PLAYMAGiC' );
 
@@ -149,6 +176,13 @@ test( 'Trainer Simulator is part of the game title', function () {
 		->and( $parser->get( 'section' ) )->toBe( 'GAMES' );
 } );
 
+test( 'A game group alone identifies a release filed under PRE', function () {
+	$parser = new ReleaseParser( 'Ratchet.and.Clank.Quest.for.Booty-DUPLEX', 'PRE' );
+
+	expect( $parser->get( 'type' ) )->toBe( 'Game' )
+		->and( $parser->get( 'section' ) )->toBe( 'GAMES' );
+} );
+
 test( 'Game group resolves a bare 0DAY hint', function () {
 	$parser = new ReleaseParser( 'Nascar_Revolution-PARADiGM', '0DAY' );
 
@@ -161,6 +195,15 @@ test( 'NCAA Football with a console and no matchup', function () {
 
 	expect( $parser->get( 'type' ) )->toBe( 'Game' )
 		->and( $parser->get( 'section' ) )->toBe( 'PSP' );
+} );
+
+test( 'A PS2 disc takes precedence over a sports match', function () {
+	$parser = new ReleaseParser( 'WWE.Smackdown.vs.RAW.2006.PS2DVD-Allstars', 'SPORTS' );
+
+	expect( $parser->get( 'source' ) )->toBe( 'Console Disc' )
+		->and( $parser->get( 'device' ) )->toBe( 'Playstation 2' )
+		->and( $parser->get( 'type' ) )->toBe( 'Game' )
+		->and( $parser->get( 'section' ) )->toBe( 'PS2' );
 } );
 
 test( 'The (32) group keeps the preceding region out of the game title', function () {

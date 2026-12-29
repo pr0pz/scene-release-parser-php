@@ -79,7 +79,10 @@ class ReleasePatterns {
 	//const REGEX_TITLE_APP = '/^' . self::REGEX_TITLE . '[._\(-]+(?:' . self::REGEX_VERSION . '[._\(-]?\d|%language%|%flags%|%device%|%format%|%os%|%group%|%source%)/iU';
 	const REGEX_TITLE_APP = '/^' . self::REGEX_TITLE . '[._(-]+(?:' . self::REGEX_VERSION . '|(?:(?:%flags%)[._-])*(?:%device%)|%disc%|%os%|%source%|%resolution%|%language%)[._)-]/iU'; // ungreedy
 	// Bookware
-	const REGEX_TITLE_BOOKWARE = '/^(?:%source%|\w+)[._-]++' . self::REGEX_TITLE . '(?:[._(-]bookware[._)-]|(?:[._-](?:%flags%|DVD[R\d]?))*[._-]+%group%$)/iU';
+	// Require a long language tag in the release suffix. IT, NO and ML are common title words.
+	const REGEX_LANGUAGE_BOOKWARE = '/(?<![._]in)[._(-](?=[a-z]{4})(?!europ[ae]?[._-])(?:%language_pattern%)(?=[._-](?:(?:\w+[._-])?retail[._-]|(?:(?:%flags%|DVD[R\d]?)[._-])*(?:bookware[._)-]|%group%$)))/i';
+	// Course names can include programming languages such as C++.
+	const REGEX_TITLE_BOOKWARE = '/^(?:%source%|\w+)[._-]++([\w&.()+-]+)(?:[._(-]bookware[._)-]|(?:[._-](?:%flags%|DVD[R\d]?))*[._-]+%group%$)/iU';
 	// Good for all kind of series (also Anime)
 	const REGEX_TITLE_TV = '/^' . self::REGEX_TITLE . '[._-](?:' . self::REGEX_DISC . '|' . self::REGEX_EPISODE_TV . ')/iU';
 	//const REGEX_TITLE_TV_EPISODE = '/' . self::REGEX_EPISODE_TV . '[._-](?:' . self::REGEX_TITLE . '[._\(-]+)?(?:%language%[._\)-]|%resolution%|%source%|%flags%|%format%)/iU';

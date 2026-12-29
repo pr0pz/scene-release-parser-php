@@ -421,7 +421,7 @@ class ReleaseParser extends ReleasePatterns
 		// No Matches? Get year from parsed Date instead.
 		else if ( !empty( $this->get( 'date' ) ) )
 		{
-			$this->set( 'year', $this->get( 'date' )->format( 'Y' ) );
+			$this->set( 'year', (int) $this->get( 'date' )->format( 'Y' ) );
 		}
 	}
 
@@ -502,23 +502,21 @@ class ReleaseParser extends ReleasePatterns
 		$this->set( 'version', $version );
 	}
 
+	private static function getBookwareProviderPattern(): string
+	{
+		static $pattern;
+		return $pattern ??= '/^(?:' . implode( '|', self::BOOKWARE ) . ')[._-]/ix';
+	}
+
 	private function parseSource(): void
 	{
 		if ( $this->isType( 'bookware' ) )
 		{
-			foreach( self::BOOKWARE as $bookware )
-			{
-				preg_match( '/^' . $bookware . '[._-]/ix', $this->get('release'), $matches );
-				if ( empty( $matches ) ) continue;
+			if ( !preg_match( self::getBookwareProviderPattern(), $this->get( 'release' ), $matches ) ) return;
 
-				$source = rtrim( $matches[0], '._-' );
-
-				// If source is all uppercase = capitalize
-				if ( $source === strtoupper( $source ) )
-					$source = ucwords( strtolower( $source ), '._-' );
-
-				break;
-			}
+			$source = rtrim( $matches[0], '._-' );
+			if ( $source === strtoupper( $source ) )
+				$source = ucwords( strtolower( $source ), '._-' );
 		}
 		else
 		{
@@ -714,9 +712,7 @@ class ReleaseParser extends ReleasePatterns
 			if ( preg_match( '/[._(-]bookware[._)-]/ix', $this->get('release') ) )
 				return true;
 
-			static $bookwarePattern;
-			$bookwarePattern ??= '/^(?:' . implode( '|', self::BOOKWARE ) . ')[._-]/ix';
-			return (bool) preg_match( $bookwarePattern, $this->get( 'release' ) );
+			return (bool) preg_match( self::getBookwareProviderPattern(), $this->get( 'release' ) );
 		}
 		else if ( $type === 'music' )
 		{
@@ -928,11 +924,8 @@ class ReleaseParser extends ReleasePatterns
 				$type = 'App';
 			}
 		}
-		// Ebook related flags
-		else if (
-			$this->isType( 'ebook' ) ||
-			$this->hasAttribute( self::FLAGS_EBOOK, 'flags' )
-		)
+		// Magazine can be part of a series, game or software title.
+		else if ( $this->isType( 'ebook' ) )
 		{
 			$type = 'eBook';
 		}
@@ -1597,12 +1590,36 @@ class ReleaseParser extends ReleasePatterns
 			case 'bookware':
 				// Only a known provider allows the group to end a title without a Bookware tag.
 				$regexPattern = self::REGEX_TITLE_BOOKWARE;
-				if ( $this->has( 'source' ) )
-					$regexPattern = $this->cleanupPattern( $releaseNameCleaned, $regexPattern, [ 'source', 'flags', 'group' ] );
+				if ( preg_match( self::getBookwareProviderPattern(), $this->get( 'release' ) ) )
+				{
+					$regexPattern = str_replace( '%source%', preg_quote( $this->get( 'source' ), '/' ), $regexPattern );
+					$regexPattern = $this->cleanupPattern( $releaseNameCleaned, $regexPattern, [ 'flags', 'group' ] );
+				}
 				$regexUsed = 'REGEX_TITLE_BOOKWARE';
 
-				// Cleanup release name for better matching
-				$releaseNameCleaned = $this->cleanup( $releaseNameCleaned, [ 'language', 'version' ] );
+				// Match only the tag in the suffix, even if the course name contains the same language.
+				if ( $this->has( 'language' ) )
+				{
+					$languages = [];
+					$pattern = $this->cleanupPattern( $releaseNameCleaned, self::REGEX_LANGUAGE_BOOKWARE, [ 'flags', 'group' ] );
+					foreach ( $this->get( 'language' ) as $code => $name )
+					{
+						$names = implode( '|', (array) self::LANGUAGES[ $code ] );
+						$regex = str_replace( '%language_pattern%', $names, $pattern );
+						if ( !preg_match( $regex, $releaseNameCleaned, $match, PREG_OFFSET_CAPTURE ) ) continue;
+
+						// A repeated word with identical casing can be the subject of the course.
+						[ $tag, $offset ] = $match[0];
+						$words = preg_split( '/[._-]/', substr( $releaseNameCleaned, 0, $offset ) );
+						if ( in_array( substr( $tag, 1 ), $words, true ) ) continue;
+
+						$languages[ $code ] = $name;
+						// Keep the boundary so the preceding word cannot join the trailing flags.
+						$releaseNameCleaned = substr_replace( $releaseNameCleaned, '.', $offset, strlen( $tag ) );
+					}
+					$this->set( 'language', $languages );
+				}
+				$releaseNameCleaned = $this->cleanup( $releaseNameCleaned, 'version' );
 
 				preg_match( $regexPattern, $releaseNameCleaned, $matches );
 
@@ -2090,9 +2107,7 @@ class ReleaseParser extends ReleasePatterns
 					break;
 
 				case 'source':
-					$attributes = $this->get( 'type' ) === 'Bookware'
-						? [ preg_quote( $informationValue, '/' ) ]
-						: $this->getAttributePatterns( self::SOURCE, $informationValue );
+					$attributes = $this->getAttributePatterns( self::SOURCE, $informationValue );
 					break;
 			}
 

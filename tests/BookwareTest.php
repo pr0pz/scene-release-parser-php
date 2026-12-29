@@ -22,6 +22,47 @@ test( 'Bookware #2 - With language', function () {
 		->and( $parser->get( 'type' ) )->toBe( 'Bookware' );
 } );
 
+test( 'Repeated It in a course title is not an Italian language tag', function () {
+	$parser = new ReleaseParser( 'KelbyOne.Light.It.Shoot.It.Retouch.It.BOOKWARE-iNKiSO', 'BOOKWARE' );
+
+	expect( $parser->get( 'title' ) )->toBe( 'Light It Shoot It Retouch It' )
+		->and( $parser->get( 'language' ) )->toBeNull();
+} );
+
+test( 'Only the language tag after the course title is removed', function () {
+	$parser = new ReleaseParser( 'Udemy.Excel.in.Hindi.Zero.Expert.HINDI.BOOKWARE-BOOKTIME', 'BOOKWARE' );
+
+	expect( $parser->get( 'title' ) )->toBe( 'Excel in Hindi Zero Expert' )
+		->and( $parser->get( 'language' ) )->toBe( [ 'hi' => 'Hindi' ] );
+} );
+
+test( 'A language repeated in the course name is part of the title', function () {
+	$parser = new ReleaseParser( 'UDEMY.Danish.Course.Learn.Beginners.Danish.18.Hours.of.Danish.BOOKWARE-iLEARN', 'BOOKWARE' );
+
+	expect( $parser->get( 'title' ) )->toBe( 'Danish Course Learn Beginners Danish 18 Hours of Danish' )
+		->and( $parser->get( 'language' ) )->toBeNull();
+} );
+
+test( 'A language suffix after C++ preserves the course title', function () {
+	$parser = new ReleaseParser( 'La.Formation.Initiation.A.La.Programmation.En.C++.FRENCH-NEWiSO', 'BOOKWARE' );
+
+	expect( $parser->get( 'title' ) )->toBe( 'Initiation A La Programmation En C++' )
+		->and( $parser->get( 'language' ) )->toBe( [ 'fr' => 'French' ] );
+} );
+
+test( 'A word before the language tag cannot become a subtitle flag', function () {
+	$parser = new ReleaseParser( 'UDEMY_MENTE_EMPRENDEDORA_SUBLIMINAL_SPANISH_TUTORIAL-COMPRISED', 'BOOKWARE' );
+
+	expect( $parser->get( 'title' ) )->toBe( 'Mente Emprendedora Subliminal' )
+		->and( $parser->get( 'language' ) )->toBe( [ 'es' => 'Spanish' ] );
+} );
+
+test( 'A language before the retail year belongs to the metadata', function () {
+	$parser = new ReleaseParser( 'Chip.Foto.Video.Digital.Special.-.Digitale.Fotos.German.2004.Retail.Bookware-Elements', 'BOOKWARE' );
+
+	expect( $parser->get( 'language' ) )->toBe( [ 'de' => 'German' ] );
+} );
+
 test( 'Bookware #3 - With version (update)', function () {
 	$parser = new ReleaseParser( 'PluralSight.Angular.Getting.Started.UPDATED.20220706.Bookware-KNiSO', 'PRE' );
 
@@ -37,6 +78,15 @@ test( 'Bookware #4 - Provider prefix without a Bookware tag', function () {
 
 	expect( $parser->get( 'source' ) )->toBe( 'Udemy' )
 		->and( $parser->get( 'title' ) )->toBe( 'Introduction To PHP' )
+		->and( $parser->get( 'type' ) )->toBe( 'Bookware' )
+		->and( $parser->get( 'section' ) )->toBe( 'BOOKWARE' );
+} );
+
+test( 'A CD source in the Bookware section does not imply a provider prefix', function () {
+	$parser = new ReleaseParser( 'Windows.Net.Magazine.Super.CD.Volume.4.June2002-JGTiSO', 'BOOKWARE' );
+
+	expect( $parser->get( 'source' ) )->toBe( 'CD' )
+		->and( $parser->get( 'title' ) )->toBe( 'Windows Net' )
 		->and( $parser->get( 'type' ) )->toBe( 'Bookware' )
 		->and( $parser->get( 'section' ) )->toBe( 'BOOKWARE' );
 } );

@@ -186,6 +186,14 @@ test( 'Pocket PC software stays in the mobile section', function () {
 		->and( $parser->get( 'section' ) )->toBe( 'APPS-MOBiLE' );
 } );
 
+test( 'Repeated PPC tags stay out of the version', function () {
+	$parser = new ReleaseParser( 'Ultimate.Car.PPC.v2.8.6.ARM.PPC.Cracked-aSxPDA', 'APPS-0DAY' );
+
+	expect( $parser->get( 'version' ) )->toBe( '2.8.6' )
+		->and( $parser->get( 'device' ) )->toBe( 'Pocket PC' )
+		->and( $parser->get( 'section' ) )->toBe( 'APPS-MOBiLE' );
+} );
+
 test( 'PPC on macOS identifies the processor', function () {
 	$parser = new ReleaseParser( 'VoodooPad.v2.5.3.Multilanguage.MacOSX.PPC.Cracked-HS', 'APPS-0DAY' );
 

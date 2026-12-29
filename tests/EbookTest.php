@@ -151,6 +151,13 @@ test( 'eBook #12 - Issue is 0', function () {
 		->and( $parser->get( 'type' ) )->toBe( 'eBook' );
 } );
 
+test( 'An explicit ebook tag takes precedence over a bookware provider', function () {
+	$parser = new ReleaseParser( 'Syngress.BizTalk.Server.2000.EBook-JGT', 'EBOOK' );
+
+	expect( $parser->get( 'type' ) )->toBe( 'eBook' )
+		->and( $parser->get( 'section' ) )->toBe( 'EBOOK' );
+} );
+
 test( 'A long group with exactly four parts is preserved', function () {
 	$parser = new ReleaseParser( 'Tageszeitung.TAZ.06.Maerz.2010.German.Retail.Ebook-Elements_only_for_PVT', 'EBOOK' );
 

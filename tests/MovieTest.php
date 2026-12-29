@@ -280,6 +280,14 @@ test( 'A movie year after F1 does not identify a race', function () {
 		->and( $parser->get( 'section' ) )->toBe( 'X265-HD' );
 } );
 
+test( 'A bare Blu-ray source keeps its disc section', function () {
+	$parser = new ReleaseParser( 'Toast.2010.BDr-TRUEDEF', 'PRE' );
+
+	expect( $parser->get( 'source' ) )->toBe( 'Bluray' )
+		->and( $parser->get( 'format' ) )->toBeNull()
+		->and( $parser->get( 'section' ) )->toBe( 'BLURAY' );
+} );
+
 test( 'Norwegian is detected once PDTV identifies the HR flag', function () {
 	$parser = new ReleaseParser( 'Trondheimsreisen.2019.NORWEGiAN.HR.PDTV.x264-SKRiTT', 'TV-X264' );
 
