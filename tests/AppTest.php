@@ -252,3 +252,17 @@ test( 'The (c)rime exception preserves the original capitalization', function ()
 	expect( $parser->get( 'group' ) )->toBe( '(c)Rime' )
 		->and( $parser->hasValidGroup() )->toBeTrue();
 } );
+
+test( 'A version number after v is not a Euro matchup', function () {
+	$parser = new ReleaseParser( 'EURO.Calc.v.1.6.PalmOS.PreRegged-CSCPDA', 'APPS-MOBiLE' );
+
+	expect( $parser->get( 'type' ) )->toBe( 'App' )
+		->and( $parser->get( 'section' ) )->toBe( 'APPS-MOBiLE' );
+} );
+
+test( 'A GP number alone does not turn a software fix into a race', function () {
+	$parser = new ReleaseParser( 'f1.gp2.fix-rzr', 'APPS-0DAY' );
+
+	expect( $parser->get( 'type' ) )->toBe( 'App' )
+		->and( $parser->get( 'section' ) )->toBe( 'APPS-0DAY' );
+} );

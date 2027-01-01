@@ -219,3 +219,10 @@ test( 'The (64) group allows a preceding language tag', function () {
 	expect( $parser->get( 'group' ) )->toBe( '(64)' )
 		->and( $parser->get( 'language' ) )->toBe( [ 'en' => 'English' ] );
 } );
+
+test( 'A world snooker game image has no tournament round', function () {
+	$parser = new ReleaseParser( 'World.Snooker.Championship.2005.Mini.Image-iND', 'GAMES' );
+
+	expect( $parser->get( 'type' ) )->toBe( 'Game' )
+		->and( $parser->get( 'section' ) )->toBe( 'GAMES' );
+} );

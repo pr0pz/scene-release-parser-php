@@ -46,7 +46,8 @@ class ReleasePatterns {
 	REGEX;
 	const REGEX_EPISODE_OTHER = '(?:ep?|eps[._-]?|se[._-]?|episode[._-]?|f(?:olge[._-]?)?|band[._-]?|issue[._-]?|ausgabe[._-]?|n[or]?[._-]?|(?:silber[._-])?edition[._-]?|sets?[._-]?)([\d_-]+)';
 	// With /U, ?? consumes the second episode before matching the title.
-	const REGEX_EPISODE_TV = '(?<!^)(?:(?:(?:[ST]|saison|staffel|temp)[._-]?\d+)?[._-]?(?:ep?|o[av]+[._-]?|eps[._-]?|episode[._-]?)[\d-]+(?:[-_]e?\d+)??|\d+x\d+|[ST]\d+)';
+	// Relay distances such as 4x100m and 4x5km belong to the title.
+	const REGEX_EPISODE_TV = '(?<!^)(?:(?:(?:[ST]|saison|staffel|temp)[._-]?\d+)?[._-]?(?:ep?|o[av]+[._-]?|eps[._-]?|episode[._-]?)[\d-]+(?:[-_]e?\d+)??|\d+x\d+(?!\d|k?m[._-])|[ST]\d+)';
 	// For Disc numbers: Disc1 / DVD1 / CD1 / (S01)D01
 	const REGEX_DISC = '(?:s\d+[._-]?)?(?:d|di[cks][cks]|cd|dvd)[._-]?(\d+)';
 	// Season pattern matches: S01E01 / 1x01 / S01D01
@@ -712,9 +713,9 @@ class ReleasePatterns {
 	// All different Sports
 	const SPORTS = [
 		// Football
-		'a-league',			// Australia
+		'[aw]-league',			// Australia
 		'Allsvenskan\.(U\d+\.)?\d{4}',		// Sweden
-		'(?:Fussball.Barclays.)?Premier.?League',	// England (also darts)
+		'(?:Fussball.)?(?:Barclays.)?Premier.?League',	// England (also darts)
 		'(?:Fussball.)?La.?Liga.(?:(?:Santander|EA.Sports|Hypermotion).)?(?:' . self::REGEX_SPORTS_SEASON . '|\d{2,4})', // Spain
 		'Joan.Gamper.Trophy',				// Spain (Barcelona)
 		'Copa.del.rey',						// Spain Cup
@@ -724,22 +725,25 @@ class ReleasePatterns {
 		'Fussball.dfl.supercup', 	// German international friendly
 		'(?:Fussball.)?DFB.Pokal.(?:' . self::REGEX_SPORTS_SEASON . '|' . self::REGEX_DATE . '|\d.Runde|(?:Achtel|Viertel|Halb)?finale)', // Germany Cup
 		'Eredivisie',		// Netherlands
+		'KNVB\.(?:Beker|Cup)',
 		'Ligue.?1',					// France
 		'Coupe.De.France.\d{2,4}',	// France Cup
 		'(?:Fussball.)?Serie.?A',			// Italy
 		'Coppa.Italia',		// Italy Cup
 		'Sup{1,2}ercoppa',	// Italy
-		'FA.?Cup',			// England
+		'(?:Fussball\.)?F\.?A.?Cup',			// England
 		'FA.(?:Youth.Cup|Community.Shield|Premier.League).\d{4}',
 		'(?:fussball.)?EPL',					// England
-		'EFL\d?.(?:\d{1,4}|cup|championship)',	// England
+		'EFL\d?.(?:\d{1,4}|(?:carabao\.)?cup|championship|league\.(?:one|two))',	// England
 		'B?WSL',			// England women
 		'Arnold.Clark.Cup', // England women
+		'(?:Carling|League)\.Cup',
 		'SPFL',				// Scottland
 		'Viaplay.Cup',		// Scottland
 		'Scottish.cup',		// Scottland Cup
 		'Fodbold',			// Denmark
-		'MLS.\d{4}',		// USA
+		'(?:SAS\.Liga|(?:Danish\.)?Superliga(?:en)?)\.' . self::REGEX_DATE,
+		'MLS.(?:Leagues\.Cup\.)?\d{4}',		// USA
 		'NWSL.\d{4}',		// USA women
 		'USL.(?:Championship|League.One).\d{4}',
 		'CSL.\\d+',			// China
@@ -749,35 +753,46 @@ class ReleasePatterns {
 		'international.(?:champions.cup|friendly(?:.football)?).\d{4}',
 		'(?:international.(?:friendly.)?)?football.(?:australia|womens|sydney|friendly|ligue1|serie.a|uefa|conference|league)', // International
 		'womens.international',
-		'(?:(?:womens|Fussball).)?UEFA.(champions|cl|cup|euro|eurocopa|europa|nations.league|super.?cup|Bajnokok|european|pokal|futsal|el|under\d+|u\d+|womens|em|youth.league|\d{4})', // European
+		'(?:(?:womens|Fussball).)?UEFA.(champions|cl|cup|euro|eurocopa|europa|nations.league|super.?cup|Bajnokok|european|pokal|futsal|el|under\d+|u\d+|womens|em|conference\.league|youth.league|\d{4})', // European
 		'UCL.\d+(?:-\d{4})?', 'Champions.League.' . self::REGEX_SPORTS_SEASON,
 		'UEL.\d{4}', 'Europa.league', // UEFA Europa league
 		'concacaf',			// North and Middle America
 		'conmebol',			// South America
+		'Copa\.Libertadores',
 		'copa.?america',
-		'CAF.Africa.Cup.Of.Nations', // African
+		'(?:CAF.)?Africa.Cup.Of.Nations', // African
 		'Saudi.pro.league',
-		'afc.asian',		// Asian
+		'afc.(?:asian|champions\.league)',		// Asian
 		'match.of.the.day', 'pre.season.friendly',	// Misc football
+		'Argentina\.Liga\.Profesional\.\d{4}',
+		'NOS\.Studio\.(?:Sport|Voetbal)',
+		'(?:Football\.Focus|Eurogoals(?:\.Weekend)?|Revista\.de\.la\.Liga|FIFA\.Futbol\.Mundial)\.' . self::REGEX_DATE,
 		// Racing
-		'Formul[ae].?[1234E].\d{4}(?:x\d{2}|\d{4})?', 'Formel.?[1234E].\d{4}', '(?:british.)?F\d.\d{4}.(?:Grosser|GP|Testfahrten)',
+		'Formul[ae].?[1234E].(?:Academy\.)?\d{4}(?:x\d{2}|\d{4})?', 'Formel.?[1234E].\d{4}', '(?:british.)?F\d.\d{4}.(?:Grosser|GP|Testfahrten)',
+		'(?:F1|Formul[ae]\.?1|Formel\.?1|Moto\.?GP)\.(?:GP\d{0,2}\.[a-z0-9-]+|Gran\.Premio|Grosser\.Preis|Grand\.Prix\.D[eu]?)',
+		'Formul[ae]\.?1\.(?:[a-z]+\.Grand\.Prix|Race\d+)',
+		'(?:Formel\.?[123]|Moto\.?(?:GP|[23])|DTM)\.(?:[\w.-]+\.)?(?:Rennen|Qualifying|Qualifikation|Warmup|Training\.\d{4})',
+		'(?:GP[23](?:\.Series)?|WTCC|BSB|ADAC\.GT\.Masters|Super\.GT|Super\.Formula\.Championship)\.\d{4}',
 		'Superleague.Formula', 'Nascar.(?:cup|truck|xfinity|monster|raceday|camping|america|sprint|nextel|busch|\d{4})', '(?:ntt.)?Indycar\.(series|racing|\d{4})',
 		'DTM.(\d{2,4}|spa|lauszitzring|gp\d+|\d+.lauf)', // Deutsche Tourenwagen Masters
 		'DTC.\d{4}', // Danish Touringcar Championship
 		'[ew]rc[._-](?:\d{4})',
 		'(?:[ew]rc|rx)[._-]fia[._-](?:world|european).rally(?:cross)?.championship.\d{4}', // Rallye
 		'Supercars.championship', 'V8.Supercars.\d{4}', 'Porsche.(Carrera|sprint|supercup)', 'Volkswagen.Racing.Cup', 'W.series.\d{4}',
+		'Motorsport\.UK\.' . self::REGEX_DATE,
 		'IMSA', 'Nitro[.]RX', 'Extreme[.]e',
 		// Moto racing
-		'Moto.?(GP|\d).\d{4}',
+		'Moto.?(GP|E|\d).\d{4}',
 		'A?SBK.(?:\d{4}|world)', 	// Australian Superbike
+		'Moto\.?GP\.World\.Championship',
 		'WSX', // Supercross
-		'FIM[.](?:ewc|superbike|speedway|cev|isde|motocross|world)', // International Moto events
+		'FIM[.](?:ewc|superbike|speedway|cev|isde|motocross|x-trial|superenduro|wsx|world)', // International Moto events
 		// Cycling
-		'Cycling.(?:volta|giro|tour|strade|paris|criterium|liege|fleche|amstel|la.vuelta|(?:uci.|uec.)?cyclo.cross)', // International
-		'giro.d.italia', // Italy
+		'Cycling.(?:volta|giro|tour|strade|paris(?:-nice|-roubaix)?|criterium|liege(?:-bastogne-liege)?|fleche(?:-wallonne)?|amstel|la.vuelta|uci.(?:world.tour|world.championships|proseries)|(?:uci.|uec.)?cyclo.cross)', // International
+		'giro.d.?italia', // Italy
+		'Tour\.Down\.Under\.(?:Womens\.)?\d{4}',
 		'la.vuelta.(?:a.espana.)?\d{4}', // Spain
-		'tour.de.france.(?:femmes.)?\d{4}.stage.?\d+', // France
+		'tour.de.france.(?:femmes.)?(?:\d{4}.)?(?:stage|etapp?e).?\d+', // France
 		'UCI',	// International
 		// Rugby
 		'(?:(?:premiership|super|six.nations).)?rugby.(?:cup.|womens.)?\d{4}',
@@ -785,7 +800,9 @@ class ReleasePatterns {
 		'(?:Super.|six.?nations.)?rugby.(world.cup|championship|pacific|aupiki|league.(?:test.match|anzak|challenge|nsw|four|toyota|trans|state|super|womens|international|world|\d{4}))',
 		'International.rugby',
 		'IPL.\d{4}',		 // India
-		'NRL.(\d{4}|state)', // Australasian
+		'NRLW?.(\d{4}|state)', // Australasian
+		// Netball
+		'(?:Suncorp\.Super\.)?Netball\.(?:(?:ANZ\.Championship|World\.Cup|Constellation\.Cup)\.)?\d{4}',
 		// Basketball
 		'NBA.(?:\d{4}.)?(?:East|eastern|West|western|Finals|playoffs|summer.league|all.star|\d{2}.\d{2})',
 		'NBA.(?:action|fastbreak|preseason).' . self::REGEX_DATE,
@@ -796,44 +813,67 @@ class ReleasePatterns {
 		'WNBL',			// Australia women
 		'Fiba',			// International
 		// Cricket
-		'T20', 'BBL.\d{4}', 'ICC.Cricket',
+		'T20', 'BBL.' . self::REGEX_SPORTS_SEASON, 'ICC.Cricket',
 		// American Football
 		'NFL',
+		'Super\.Bowl\.[XLVI]+',
 		// Australian football
-		'AFLW?\.\d{4}',
-		// Matchups without a leading date. League names alone can also identify games.
-		'(?:NBA|NHL|WTA|NCAA|SHL|Hockeyallsvenskan|USL)\.(?!S\d+E\d+\.)[\w.-]+\.vs',
+		'(?:AFL[WX]?|VFL)\.\d{4}',
+		// Require a matchup for ambiguous names. A lone V before a number can be a version.
+		'(?:NBA|NHL|MLB|NCAA(?:BB|W)?|CFL|NRL|ICC|ATP|WTA|SHL|SDHL|DEL|Hockeyallsvenskan|(?:E?is)?Hockey|' .
+			'USL|ISL|SPL|BL|WK|EK|EM|LNFS|(?:\d{4}\.)?FIFA|UEFA|Euro|Liga|Superliga|Champions\.League|Championship|Super\.League|Club\.Friendly|' .
+			'Fussball|Fotboll|Football|Oefeninterland|(?:Dam)?Allsvenskan|Superettan|Rugby|Cricket|Netball|Haandbold|Handball|' .
+			'Tennis|Roland\.Garros|Hopman\.Cup|U\.S\.Open|eSport)\.(?!S\d+E\d+\.)[\w.-]+\.v(?:s|(?=\.[a-z]))',
 		// Wrestle
 		'wwe',
-		'iMPACT.Wrestling', '(?:TNA.iMPACT.(?:Wrestling.)?|CZW.)(?:\d{6}|' . self::REGEX_DATE . ')',
+		'All\.Elite\.Wrestling',
+		'iMPACT.Wrestling',
+		'(?:WWF|WCW|ECW|ROH|Ring\.of\.Honor|NWA(?:[.-]TNA)?|TNA|CZW)[._-](?:[\w.-]+[._-])?(?:\d{6}|' . self::REGEX_DATE . ')',
 		'aew.(?:collision|dynamite|dark|rampage)', 'New.Japan.Pro.Wrestling', 'NJPW', 'Game.changer.wrestling',
 		// Fighting
-		'(hbo.|uk.|frank.warren.)?boxing.\d{4}.\d{2}.\d{2}', 'Grand.Sumo', 'UFC.(\d+|on.(?:espn|abc|fo?x|fuel|versus)|fight.night)', 'showtime.championship.boxing', 'Bellator.(?:fighting|\d{2,4})', 'KSW[._-]\d{2,4}', 'Cage[.](?:fury|warriors)[.]\d{2,4}', 'PFL.\d{4}', 'Invicta.fc', 'Enfusion(?:[.]ece|[.]live)?[.]\d{2,4}',
+		'(?:(?:HBO|Showtime|Classic|ESPN|Top\.Rank)\.)?(?:Boxing|Boxen|Strikeforce|M-1)\.[\w.-]+\.vs',
+		'(hbo.|uk.|frank.warren.)?boxing.\d{4}.\d{2}.\d{2}', 'Grand.Sumo',
+		'UFC.(\d+|on.(?:espn|abc|fo?x|fuel|versus)|(?:ultimate\.)?fight.night|primetime|main\.event)',
+		'showtime.championship.boxing', 'Bellator.(?:fighting|\d{2,4})', 'KSW[._-]\d{2,4}', 'Cage[.](?:fury|warriors)[.]\d{2,4}', 'PFL.\d{4}', 'Invicta.fc', 'Enfusion(?:[.]ece|[.]live)?[.]\d{2,4}',
+		'(?:Glory|LFA)\.\d{2,3}',
+		'MMA\.(?:Pancrase|EFN|Titan\.FC|Brace|AFC|Invicta\.FC|Cage\.Warriors|Eddie\.Bravo\.Invitational)\.\d+',
+		'K-1\.World\.(?:GP|MAX|Grand\.Prix)\.(?:Final\.)?\d{4}',
 		// Icehockey
 		'NHL\.(?:\d{4}|stanley.cup|playoffs|all.stars?|pre.?season|awards|global.series)',
 		'(?:NHL|AHL|KHL)\.' . self::REGEX_DATE,
 		'(?:SHL|CHL|Hockeyallsvenskan|Tipsport.(?:Extraliga|ELH))\.(?:\d{8}|' . self::REGEX_SPORTS_SEASON . ')',
 		'Ishockey.J?VM.\d{4}',
 		'Elitserien', 	// Swedish icehockey
+		'(?:Wo)?mens\.EuroHockey\.Championship(?:s|\.II)\.\d{4}',
 		'IIHF', // International Icehoceky
 		// Handball
-		'EHF.(?:champions.league|european.league|euro|W?CL|cup)',
+		'EHF.(?:(?:wo)?mens\.)?(?:champions.league|european.league|euro|W?CL|cup)',
 		'IHF.(?:world.)?mens.handball',
+		'FIB\.Mundial\.\d{4}',
 		// Baseball
 		'MLB.(?:\d{4}|spring|(?:world|championship|division).series|pre.?season|playoffs|ws|alcs|wild.card)',
 		// Olympics
-		'(\w+.)?(?:winter|summer).(paralympics|olympics)',
+		'(?:\w+.|Milano\.Cortina\.)?(?:winter|summer).(paralympics|olympics)',
+		'(?:\w+\.\d{4}|\d{4}\.\w+)\.(?:paralympics|olympics)',
+		'Beijing\.Olympic\.Games',
+		'Olympische\.Spelen\.\d{4}',
 		'\w+.(paralympics|olympics)',
 		// Tennis
-		'(?:(?:tennis|[AW]TP|WTA).)?(?:wimbledon|us.open|french.open)(?:.tennis)?.\d{4}',
+		'(?:(?:tennis|[AW]TP|WTA).)?(?:wimbledon|u\.?s.open|french.open)(?:.tennis)?.\d{4}',
 		'(?:(?:tennis|ATP|WTA).)?australian.open', 'WTA.\d{4}',
-		// Pool
+		'World\.TeamTennis\.\d{4}',
+		'(?:Tennis|ATP)\.Roland\.Garros\.\d{4}',
+		// Pool and snooker
 		'[[:alnum:]]+.open.pool.championship.\d{4}',
 		'world.pool.masters',
 		'mosconi.cup',
+		'World\.Snooker\.Championship\.\d{4}\.(?:\d+(?:st|nd|rd|th)\.)?(?:Round|Quarter|Semi|Final|Highlights|Extra)',
 		// MISC
 		'Biathlon.(?:\d{4}|WC|VM|EM|Weltcup|world)',
-		'^pdc[.](?:.*darts|players.championship)', // Darts
+		'^pdc[.](?:.*darts|players.championship|world\.championship\.\d{4})', // Darts
+		'Darts\.(?:WM|PDC|BDO|International|\d{4})',
+		'(?:Alpine\.Skiing|Ski\.Jumping)\.(?:(?:Mens|Womens)\.)?World\.Cup',
+		'Worlds\.Strongest\.Man\.\d{4}',
 		// eSports
 		'LPL.PRO', 'eSport.eSuperliga.\d{4}',
 		// World cup of whatever

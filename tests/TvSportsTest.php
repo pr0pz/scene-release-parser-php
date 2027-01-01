@@ -227,3 +227,122 @@ test( 'UEC cyclo-cross without a year', function () {
 		->and( $parser->get( 'title' ) )->toBe( 'Cycling UEC Cyclo Cross European Championships Men Elite' )
 		->and( $parser->get( 'title_extra' ) )->toBeNull();
 } );
+
+test( 'EFL cup sponsor before the match date', function () {
+	$parser = new ReleaseParser( 'EFL.Carabao.Cup.2024.09.17.Man.United.vs.Barnsley.720p.WEB.h264-ULTRAS', 'TV-WEB-HD-X264' );
+
+	expect( $parser->get( 'type' ) )->toBe( 'Sports' )
+		->and( $parser->get( 'section' ) )->toBe( 'SPORTS' )
+		->and( $parser->get( 'title' ) )->toBe( 'EFL Carabao Cup' )
+		->and( $parser->get( 'title_extra' ) )->toBe( 'Man United vs. Barnsley' );
+} );
+
+test( 'A single v separates opponents in a football tournament', function () {
+	$parser = new ReleaseParser( 'Football.Amsterdam.Tournament.2006.Manchester.Utd.v.FC.Porto.XviD-CLASSiCW4F', 'TV-XViD' );
+
+	expect( $parser->get( 'type' ) )->toBe( 'Sports' )
+		->and( $parser->get( 'section' ) )->toBe( 'SPORTS' )
+		->and( $parser->get( 'title_extra' ) )->toBe( 'Manchester Utd v FC Porto' );
+} );
+
+test( 'A Big Bash season spans two years', function () {
+	$parser = new ReleaseParser( 'BBL.2025-26.Match.04.Sydney.Sixers.Vs.Adelaide.Strikers.1080p.HDTV.H264-DARKSPORT', 'TV-HD-X264' );
+
+	expect( $parser->get( 'type' ) )->toBe( 'Sports' )
+		->and( $parser->get( 'section' ) )->toBe( 'SPORTS' )
+		->and( $parser->get( 'title' ) )->toBe( 'BBL' )
+		->and( $parser->get( 'title_extra' ) )->toBe( 'Match 04 Sydney Sixers Vs. Adelaide Strikers' );
+} );
+
+test( 'NRLW overrides a console section for New South Wales', function () {
+	$parser = new ReleaseParser( 'NRLW.2025.State.Of.Origin.Game.1.QLD.Vs.NSW.1080p.HDTV.H264-DARKSPORT', 'NSW' );
+
+	expect( $parser->get( 'type' ) )->toBe( 'Sports' )
+		->and( $parser->get( 'section' ) )->toBe( 'SPORTS' )
+		->and( $parser->get( 'device' ) )->toBeNull()
+		->and( $parser->get( 'title_extra' ) )->toBe( 'State Of Origin Game 1 QLD Vs. NSW' );
+} );
+
+test( 'Sponsored netball league with a semi final', function () {
+	$parser = new ReleaseParser( 'Suncorp.Super.Netball.2021.Semi.Final.Giants.Vs.Fever.1080p.HDTV.H264-DARKSPORT', 'TV-HD-X264' );
+
+	expect( $parser->get( 'type' ) )->toBe( 'Sports' )
+		->and( $parser->get( 'section' ) )->toBe( 'SPORTS' )
+		->and( $parser->get( 'title_extra' ) )->toBe( 'Semi Final Giants Vs. Fever' );
+} );
+
+test( 'Full wrestling promotion name with an episode number', function () {
+	$parser = new ReleaseParser( 'All.Elite.Wrestling.Dynamite.S01E01.HDTV.x264-ACES', 'TV-X264' );
+
+	expect( $parser->get( 'type' ) )->toBe( 'Sports' )
+		->and( $parser->get( 'section' ) )->toBe( 'SPORTS' )
+		->and( $parser->get( 'episode' ) )->toBe( 1 );
+} );
+
+test( 'A dated wrestling broadcast with the show before the date', function () {
+	$parser = new ReleaseParser( 'WWF.Smackdown.07.26.01.VHSRip.XviD-KYR', 'XViD' );
+
+	expect( $parser->get( 'type' ) )->toBe( 'Sports' )
+		->and( $parser->get( 'section' ) )->toBe( 'SPORTS' )
+		->and( $parser->get( 'title' ) )->toBe( 'WWF Smackdown' );
+} );
+
+test( 'Grand Prix venue before the year', function () {
+	$parser = new ReleaseParser( 'F1.Grand.Prix.De.Chine.2011.Q1.FRENCH.720p.HDTV.x264-BAWLS', 'TV-HD-X264' );
+
+	expect( $parser->get( 'type' ) )->toBe( 'Sports' )
+		->and( $parser->get( 'section' ) )->toBe( 'SPORTS' )
+		->and( $parser->get( 'title' ) )->toBe( 'F1 Grand Prix De Chine' )
+		->and( $parser->get( 'title_extra' ) )->toBe( 'Q1' );
+} );
+
+test( 'UCI World Tour stage after the competition year', function () {
+	$parser = new ReleaseParser( 'Cycling.UCI.World.Tour.2026.Tour.Of.Guangxi.Men.Elite.Stage.05.1080p.WEB.h264-EPOWORKS', 'X264-HD' );
+
+	expect( $parser->get( 'type' ) )->toBe( 'Sports' )
+		->and( $parser->get( 'section' ) )->toBe( 'SPORTS' )
+		->and( $parser->get( 'title' ) )->toBe( 'Cycling UCI World Tour' )
+		->and( $parser->get( 'title_extra' ) )->toBe( 'Tour Of Guangxi Men Elite Stage 05' );
+} );
+
+test( 'Winter Olympics with two host cities', function () {
+	$parser = new ReleaseParser( 'Milano.Cortina.Winter.Olympics.2026.Closing.Ceremony.1080p.WEB.H264-DARKSPORT', 'X264-HD' );
+
+	expect( $parser->get( 'type' ) )->toBe( 'Sports' )
+		->and( $parser->get( 'section' ) )->toBe( 'SPORTS' )
+		->and( $parser->get( 'title' ) )->toBe( 'Milano Cortina Winter Olympics' )
+		->and( $parser->get( 'title_extra' ) )->toBe( 'Closing Ceremony' );
+} );
+
+test( 'A three-digit Glory event number', function () {
+	$parser = new ReleaseParser( 'Glory.103.1080p.WEB.h264-VERUM', 'X264-HD' );
+
+	expect( $parser->get( 'type' ) )->toBe( 'Sports' )
+		->and( $parser->get( 'section' ) )->toBe( 'SPORTS' );
+} );
+
+test( 'A world snooker final keeps the round in the matchup', function () {
+	$parser = new ReleaseParser( 'World.Snooker.Championship.2026.Final.Shaun.Murphy.vs.Wu.Yize.Part.1.1080p.WEB.h264-EPOWORKS', 'X264-HD' );
+
+	expect( $parser->get( 'type' ) )->toBe( 'Sports' )
+		->and( $parser->get( 'section' ) )->toBe( 'SPORTS' )
+		->and( $parser->get( 'title_extra' ) )->toBe( 'Final Shaun Murphy vs. Wu Yize Part 1' );
+} );
+
+test( 'Beijing Olympic Games keeps the relay distance in the title', function () {
+	$parser = new ReleaseParser( 'Beijing.Olympic.Games.Swimming.Mens.4x100m.Freestyle.Final.WS.PDTV.XviD-NOsegmenT', 'TV-XViD' );
+
+	expect( $parser->get( 'type' ) )->toBe( 'Sports' )
+		->and( $parser->get( 'section' ) )->toBe( 'SPORTS' )
+		->and( $parser->get( 'title' ) )->toBe( 'Beijing Olympic Games Swimming Mens 4x100m Freestyle Final' )
+		->and( $parser->get( 'episode' ) )->toBeNull();
+} );
+
+test( 'A relay distance in kilometres stays in the event title', function () {
+	$parser = new ReleaseParser( 'Winter.Olympics.2006.Nordic.Combinee.Cross.Country.Teams.4x5km.DSR.XviD-Hype', 'SPORTS' );
+
+	expect( $parser->get( 'type' ) )->toBe( 'Sports' )
+		->and( $parser->get( 'title' ) )->toBe( 'Winter Olympics' )
+		->and( $parser->get( 'title_extra' ) )->toBe( 'Nordic Combinee Cross Country Teams 4x5km' )
+		->and( $parser->get( 'episode' ) )->toBeNull();
+} );

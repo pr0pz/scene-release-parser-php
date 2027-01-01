@@ -444,3 +444,33 @@ test( 'A long alphanumeric group is preserved in full', function () {
 
 	expect( $parser->get( 'group' ) )->toBe( 'TheNurseHasACurseThatSheCanOnlyConverseInReverseItsTheWorst' );
 } );
+
+test( 'A Formula 1 documentary series is TV', function () {
+	$parser = new ReleaseParser( 'Formula.1.Drive.to.Survive.S03E01.1080p.WEB.H264-WHOSNEXT', 'TV-WEB-HD-X264' );
+
+	expect( $parser->get( 'type' ) )->toBe( 'TV' )
+		->and( $parser->get( 'section' ) )->toBe( 'TV-WEB-HD-X264' );
+} );
+
+test( 'A year in the Glory series is not an event number', function () {
+	$parser = new ReleaseParser( 'Glory.2026.S01E01.1080p.WEB.h264-EDITH', 'TV-WEB-HD-X264' );
+
+	expect( $parser->get( 'type' ) )->toBe( 'TV' )
+		->and( $parser->get( 'section' ) )->toBe( 'TV-WEB-HD-X264' );
+} );
+
+test( 'A Top Gear special about the Winter Olympics is not an event', function () {
+	$parser = new ReleaseParser( 'Top.Gear.Winter.Olympics.WS.PDTV.XviD-GOTHiC', 'TV-XViD' );
+
+	expect( $parser->get( 'type' ) )->not->toBe( 'Sports' )
+		->and( $parser->get( 'section' ) )->not->toBe( 'SPORTS' );
+} );
+
+test( 'A boxing documentary keeps the matchup and the DOCU section', function () {
+	$parser = new ReleaseParser( 'Boxen.Schwergewicht.2011.12.03.Robert.Helenius.vs.Dereck.Chisora.GERMAN.DOKU.WS.HDTV.720p.x264-SiTiN', 'DOCU' );
+
+	expect( $parser->get( 'type' ) )->toBe( 'TV' )
+		->and( $parser->get( 'section' ) )->toBe( 'DOCU' )
+		->and( $parser->get( 'title_extra' ) )->toBe( 'Robert Helenius vs. Dereck Chisora' )
+		->and( $parser->isType( 'sports' ) )->toBeFalse();
+} );

@@ -694,16 +694,19 @@ class ReleaseParser extends ReleasePatterns
 		}
 	}
 
+	private function matchesSportsPattern(): bool
+	{
+		static $sportsPattern;
+		$sportsPattern ??= '/^(?:' . implode( '|', self::SPORTS ) . ')[._]/ix';
+		return (bool) preg_match( $sportsPattern, $this->get( 'release' ) );
+	}
+
 	public function isType( string $type = '' ): bool
 	{
 		if ( $this->get( 'release' ) === null ) return false;
 
 		if ( $type === 'sports' )
-		{
-			static $sportsPattern;
-			$sportsPattern ??= '/^(?:' . implode( '|', self::SPORTS ) . ')[._]/ix';
-			return (bool) preg_match( $sportsPattern, $this->get( 'release' ) );
-		}
+			return $this->matchesSportsPattern() && !$this->hasAttribute( 'Docu', 'flags' );
 		else if ( $type === 'bookware' )
 		{
 			if ( $this->hasAttribute( 'Tutorial', 'flags' ) )
@@ -1083,6 +1086,9 @@ class ReleaseParser extends ReleasePatterns
 		// Loop all types
 		foreach ( self::TYPE as $typeParentKey => $typeValue )
 		{
+			// A SPORTS hint must not override a documentary tag.
+			if ( $typeParentKey === 'Sports' && $this->hasAttribute( 'Docu', 'flags' ) ) continue;
+
 			foreach ( (array) $typeValue as $value )
 			{
 				preg_match( '/' . $value . '/ix', $section, $matches );
@@ -1226,6 +1232,10 @@ class ReleaseParser extends ReleasePatterns
 	{
 		$type = strtolower( $this->get( 'type' ) );
 		$releaseNameCleaned = str_replace( ',', '', $this->get('release') );
+
+		// Sports documentaries can put the film title after the competition year.
+		if ( $type === 'movie' && $this->hasAttribute( 'Docu', 'flags' ) && $this->matchesSportsPattern() )
+			$type = 'sports';
 
 		// Main title vars
 		$title = $titleExtra = null;
