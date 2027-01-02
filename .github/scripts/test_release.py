@@ -73,6 +73,22 @@ class ReleaseTest(unittest.TestCase):
         self.pr["base"]["ref"] = "maint/1.11.x"
         self.assertRaises(SystemExit, release.validate, self.pr, "maint/1.11.x", self.parent)
 
+    def test_prerelease(self):
+        # Adapt the previous release inside the disposable checkout only.
+        git("checkout", "-q", "candidate")
+        version = "1.12.0-rc.1"
+        for name in git("ls-files", "composer.json", "src/*.php", "CHANGELOG.md").splitlines():
+            path = Path(name)
+            path.write_text(path.read_text().replace("1.12.0", version))
+        message = git("show", "-s", "--format=%B", "HEAD").replace("1.12.0", version)
+        git("commit", "-qam", message)
+        self.replay(version, "v1.11.0", "candidate", "main")
+        git("tag", "v" + version)
+        self.assertEqual(release.baseline("main", "HEAD"), "v1.11.0")
+        self.assertLess(release.number(version), release.number("1.12.0"))
+        self.assertLess(release.number("1.12.0-beta.10"), release.number(version))
+        self.assertRaises(SystemExit, release.number, "1.12.0-rc.01")
+
     def test_ordinary_pr(self):
         Path("event").write_text(json.dumps({"pull_request": {"head": {"ref": "fix/ordinary"}}}))
         with patch.dict(os.environ, GITHUB_EVENT_PATH="event", GITHUB_EVENT_NAME="pull_request",
