@@ -20,9 +20,10 @@ function gitOutput( string ...$args ): string
 $base = $argv[1] ?? '';
 $version = $argv[2] ?? '';
 $semver = '/^(?:0|[1-9][0-9]*)(?:\.(?:0|[1-9][0-9]*)){2}$/D';
-if ( !str_starts_with( $base, 'v' ) || !preg_match( $semver, substr( $base, 1 ) ) || !preg_match( $semver, $version ) )
+$core = preg_replace( '/-(?:alpha|beta|rc)\.[1-9][0-9]*$/D', '', $version );
+if ( !str_starts_with( $base, 'v' ) || !preg_match( $semver, substr( $base, 1 ) ) || !preg_match( $semver, $core ) )
 	fail( 'Usage: php release-notes.php vPREVIOUS X.Y.Z' );
-if ( version_compare( $version, substr( $base, 1 ), '<=' ) ) fail( 'Version must increase.' );
+if ( version_compare( $core, substr( $base, 1 ), '<=' ) ) fail( 'Version must increase.' );
 
 $package = json_decode( gitOutput( 'show', ':composer.json' ), true, flags: JSON_THROW_ON_ERROR );
 if ( $package['name'] !== 'propz/release-parser' || $package['version'] !== $version )
