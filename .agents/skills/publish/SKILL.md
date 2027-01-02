@@ -1,71 +1,46 @@
 ---
 name: publish
-description: Prepare or publish a GitHub release of propz/release-parser. Use for release previews and publication requests. Show the version tag and full commit body and wait for approval before committing or publishing.
+description: Preview or publish Scene Release Parser versions through GitHub release PRs. Supports PHP, JS, both repositories, maintenance releases and backports. Wait for one explicit approval of the exact commits, targets and publication before committing.
 ---
 
 # Publish Scene Release Parser
 
-Work from the repository root. For a preview, perform steps 0–5 in a disposable copy with the full branch history, local tags and all intended changes, then stop. For publication, pause at step 5 for explicit approval before steps 6 and 7.
+## Choose repositories and lines
 
-## 0. Test before editing
+- Default to this repository (`propz/release-parser`). `php`, `js` and `both` select the sibling checkouts `scene-release-parser-php` and `scene-release-parser`. Read each selected repository's AGENTS.md and publish instructions. Apply its own tests and metadata rules, without recursively invoking the other skill.
+- Use `main` for current development. A checked out or requested `maint/X.Y.x` or `X.Y.x` selects that patch line. An explicit `X.Y.Z` specifies the version. Never release a historical `versions/*` branch in place.
+- `backport 1.11.x 1.12.x` applies the requested fix and regression coverage separately to each line. Identify the fix from the request and diff. Resolve genuine ambiguity before applying unrelated changes. Use separate worktrees and apply only the fix with `git cherry-pick --no-commit` or a reviewed patch. Exclude release metadata, adapt to each API and retest. Never merge the rewrite into a maintenance line.
+- For `preview`, work in disposable copies with the full history, tags and intended edits. Stop at the proposal. Keep unrelated work, staging and untracked files intact in all modes.
 
-Install dependencies with `composer install` if needed. Run `vendor/bin/pest --compact --colors=never` without filters. Require a nonempty, fully passing suite. Stop on failure and report the failing tests. Never weaken assertions to publish.
+Check the working tree, staged and unstaged diffs, new files, branch and origin (`pr0pz/scene-release-parser-php`). For publication verify GitHub access as `pr0pz`, fetch origin and tags, check the target's required `CI passed` protection and auto-merge. Registry credentials stay in GitHub or the registry integration. Save the exact remote target SHA. Require it to be an ancestor of the proposed head.
 
-## 1. Choose the version
+For a new maintenance line, use the highest stable tag in this repository on the requested line (e.g. `git tag --list 'v1.11.*' --sort=-version:refname | grep -Ex 'v1[.]11[.](0|[1-9][0-9]*)' | head -1`). Record its exact commit as the expected starting SHA and verify the ruleset for `maint/*` before approval. Verify that the corresponding remote `versions/X.Y.Z` points to the same commit. Only after approval create the remote `maint/X.Y.x` at this tag. Verify the created SHA and branch protection before submitting a PR. Never overwrite an existing branch. When working from older tags, bring the reviewed workflow files, scripts and publish skill from the trusted default branch into the proposal if missing or outdated. Keep the line's own runtime requirements and test tooling compatible. Include those changes in the review. Run helpers from the reviewed tooling. Never modify frozen branches. Tooling changes alone do not justify a backport.
 
-Check `git status --short --branch`, the diff, untracked files and `origin` (`pr0pz/scene-release-parser-php`). For publication, check `gh auth status`, fetch tags and confirm the intended branch (normally `main`) includes its remote tip.
+## Prepare each proposal
 
-Use the latest stable version tag reachable from the release branch as `base`. Include every commit since it, even with a clean working tree. Keep the existing history and prepare one release commit and one tag for the whole range.
+Run the full suite before editing release metadata. Install missing dependencies with `composer install` and run `vendor/bin/pest --compact --colors=never` on PHP 8.4+. Stop on failures or an empty suite. Compare shared coverage across both checkouts for paired changes, including per-category counts, inputs, omitted sections, expected fields, values and types. Keep platform-specific import and CLI checks.
+
+Use `target` and the saved target commit (`target_sha`) for the base. For a new line use the verified initial tag commit. Inspect all surviving changes since the base, even on a clean working tree.
 
 ```sh
-base=$(git tag --merged HEAD --sort=-version:refname | grep -Ex 'v(0|[1-9][0-9]*)(\.(0|[1-9][0-9]*)){2}' | head -n 1)
-test -n "$base" || exit 1
+base=$(python3 .github/scripts/release.py base "$target" "$target_sha")
 git log --reverse --oneline "refs/tags/$base..HEAD"
 git diff "refs/tags/$base" HEAD
 ```
 
-- If no stable tag was found, resolve the base before continuing.
-- Review the commits together with intended local changes, including new files, moves and deletions. Preserve unrelated local work and staging.
-- Before editing metadata, compare the intended tree with the tag. Stop if there is no net change. Use the cumulative diff for SemVer, source `@version` updates and the changelog. Describe each surviving change once and omit reverted changes.
+Include the intended local changes too. Stop if the cumulative tree has no net changes. Keep the existing commits. Choose the requested version first, then a suitable prepared higher version, otherwise bump SemVer once (patch fixes, minor compatible features, major breaking changes). Maintenance releases must be the next patch on their own line. Check all remote tags, frozen branches, GitHub releases and Packagist versions for collisions. Report any conflict. Use bare `version=X.Y.Z` and `tag=v$version`.
 
-Use an explicit user version first. Reuse an appropriate higher version already prepared in `composer.json`. Otherwise bump the last release by SemVer. Use patch for fixes and maintenance, minor for compatible features, major for breaking changes. Reset lower components. Avoid duplicate releases or bumps on retry.
+Update `composer.json` version and time (today, YYYY-MM-DD). If the tracked lockfile is stale, use `composer update --lock --no-install` and ensure dependency versions did not change. Update or add file-level `@version` only in added, changed or moved PHP files under `src/` since the base.
 
-Set `version` to bare `X.Y.Z`, and `tag="v$version"`. Check local and remote tags and GitHub releases for collisions before committing.
+Prepend or complete one `## X.Y.Z - YYYY-MM-DD` entry in CHANGELOG.md with today's date. Preserve older entries. Follow v1.6.1 and v1.6.2 with short English bullets under relevant Keep a Changelog headings. Include each surviving user-visible change once, breaking changes and verified issue links only. Mention compatibility or migration only if changed. Benchmark performance claims on comparable inputs and runtimes and give the factor and before/after rates.
 
-## 2. Update metadata
+Stage reviewed paths explicitly including new files, renames and deletions. Use an isolated checkout or index for unrelated edits. Inspect both `git diff --cached` and `git diff --cached "refs/tags/$base"`, including `--check` for both. Rerun tests on the exact staged tree. Run `composer validate --strict --no-check-version` and `php .github/scripts/smoke.php`.
 
-Set `composer.json` fields `version` and `time` (today, `YYYY-MM-DD`). If a local `composer.lock` is stale after the bump, run `composer update --lock --no-install` and verify the locked package versions stayed unchanged. Respect the repository's existing lockfile tracking policy.
-
-Update the file-level `@version` in every added, modified or moved PHP file under `src/` since the previous tag, even if its old version differs. Add missing annotations. Leave unchanged files alone.
-
-## 3. Write the changelog
-
-Prepend or complete one `## X.Y.Z - YYYY-MM-DD` entry in `CHANGELOG.md` below the introduction. Preserve older entries. Group English bullets under relevant Keep a Changelog headings. Include only verified issue links.
-
-- Match the short bullets in v1.6.1 and v1.6.2. Give each user-visible change one short line. Skip implementation details.
-- Mention PHP versions, API compatibility or migration only when requirements or usage change.
-- For measured parsing speedups, lead with the speedup factor and releases per second before and after. Keep benchmark details brief.
-
-## 4. Check the release and reuse its notes
-
-Stage the reviewed release paths explicitly, including new files and deletions. Use an isolated index if unrelated changes are staged. Inspect the release commit with `git diff --cached` and run `git diff --cached --check` and `composer validate`. Test the exact release tree in isolation if other changes are present. Rerun `vendor/bin/pest --compact --colors=never` and require all tests to pass.
-
-Verify the entire release with `git diff --cached "refs/tags/$base"` and `git diff --cached --check "refs/tags/$base"`. Confirm that the changelog covers the full range.
-
-Run each step separately and stop on any error. The helper validates the staged metadata and extracts just this version’s Markdown body. Reuse it verbatim as the commit body and GitHub release notes.
+Run steps individually, stop on any error and preserve the same release index through approval.
 
 ```sh
 notes=$(mktemp)
 php .agents/skills/publish/scripts/release-notes.php "$base" "$version" > "$notes"
-```
-
-## 5. Show the complete commit message and wait
-
-Show the base tag, the count and list of commits since it (short hashes and subjects), and the local changes included in the release. Keep this overview separate from the commit message.
-
-Use only the exact version tag (`vX.Y.Z`) as the commit subject. Follow it with one blank line and the complete release notes. Describe breaking changes in the notes.
-
-```sh
 parent=$(git rev-parse HEAD)
 tree=$(git write-tree)
 message=$(mktemp)
@@ -75,13 +50,15 @@ message_id=$(git hash-object "$message")
 cat "$message"
 ```
 
-Retain the parent, tree and message hashes across the pause. Show the entire message verbatim in a fenced block in chat, including the subject, blank line and body. A preview ends here. For publication, ask whether to commit this exact message and publish the version. Stop and wait for an explicit reply. The initial publish request alone does not approve the message.
+## One approval
 
-If the user requests changes, revise the proposal and show it again. Keep the changelog and notes in sync. Repeat affected checks and obtain fresh approval if the message, release tree or parent changes.
+For every proposed PR show the repository, target, base, count and list of commits (short hashes and subjects), local changes, version, planned branch creation and destinations (GitHub and Packagist, including standard vs maintenance channel). Keep the overview separate. Show each complete commit message verbatim in its own fenced block. The title must be just the tag, followed by a blank line and the complete changelog body.
 
-## 6. Commit the approved message and tag
+A preview ends here. Otherwise ask once for approval of all listed commits, branch pushes, PRs, automatic merges and subsequent public releases. The initial request alone is insufficient. Wait. If anything changes, repeat affected checks, show the revised proposal and obtain fresh approval. Recheck all saved target SHAs, parents, trees and message hashes before committing.
 
-Resume with the same release index. Verify the approved parent, tree and message before committing. If temporary files are gone, reconstruct them from the reviewed data and verify an exact match. Stop on any mismatch.
+## Submit after approval
+
+Work on a fresh temporary local branch in each release checkout. Never commit directly on the target. Verify every command before proceeding.
 
 ```sh
 test "$(git rev-parse HEAD)" = "$parent"
@@ -89,27 +66,16 @@ test "$(git write-tree)" = "$tree"
 test "$(git hash-object "$message")" = "$message_id"
 tail -n +3 "$message" | cmp - "$notes"
 git commit --cleanup=verbatim -F "$message"
+head=$(git rev-parse HEAD)
+test "$(git rev-parse HEAD^)" = "$parent"
 test "$(git rev-parse 'HEAD^{tree}')" = "$tree"
 git show -s --format=format:%B HEAD | cmp - "$message"
-git show --stat -1
-git tag "$tag" HEAD
+branch="release/$tag-$head"
+git branch -m "$branch"
 ```
 
-## 7. Publish and verify
+The full commit SHA in the branch name binds approval to this exact head. Recheck the target and push only this branch (and the approved initial maintenance ref if needed). Use the available PR integration to push and open a PR against the selected target, title `$tag`, body exactly `$notes`. Verify repository, target and head SHA. Outside a PR integration use `git push -u origin "$branch"` and `gh pr create --base "$target" --head "$branch" --title "$tag" --body-file "$notes"`.
 
-For a publication request, push the reviewed branch and the single lightweight tag. Set `branch` to the verified branch name. Confirm both remote refs point at the release commit before creating the release.
+For one PR enable GitHub auto-merge immediately with the expected SHA and **merge commit** method. For multiple PRs first open them all and wait until every required check passes on every approved SHA. Then merge the group with the same safeguards. Outside a PR integration use `gh pr merge "$url" --auto --merge --match-head-commit "$head"`. Never use admin bypass, squash, rebase or force-push. If a target or head moves, stop auto-merge and renew approval. For a new line whose starting commit is unchanged, verify its creation instead of requesting the same approval twice. Replace stale PRs only after checking their state.
 
-```sh
-git push origin "HEAD:refs/heads/$branch"
-git push origin "refs/tags/$tag"
-git ls-remote origin "refs/heads/$branch" "refs/tags/$tag"
-```
-
-Once both hashes match `git rev-parse HEAD`, publish and inspect the release.
-
-```sh
-gh release create "$tag" --repo pr0pz/scene-release-parser-php --verify-tag --title "$tag" --notes-file "$notes"
-gh release view "$tag" --repo pr0pz/scene-release-parser-php --json name,tagName,body,url,isDraft
-```
-
-Check the published title, tag, body and status. Report the test result, version, commit and release URL. On partial failure, inspect local and remote state, reuse the same commit, tag and notes and resume only the missing steps. Stop on conflicting refs or content. Never force-push or overwrite a release.
+Report the PR links. Follow CI and the Release run for each merge SHA. GitHub creates the tag and permanent version branch, handles Packagist and publishes the GitHub release. Never tag or publish locally. Verify both refs, registry result, title, notes and release URL. For partial failure reuse the original PR or rerun the failed jobs for the same merge. Do not bump again or overwrite any conflicting data.

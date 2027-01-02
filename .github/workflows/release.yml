@@ -1,0 +1,72 @@
+name: Release
+on:
+  push:
+    branches: [main, 'maint/*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish
+  queue: max
+
+jobs:
+  inspect:
+    if: github.repository == 'pr0pz/scene-release-parser-php' && !github.event.created && !github.event.deleted
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      version: ${{ steps.review.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: review
+        run: python3 .github/scripts/release.py inspect
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  refs:
+    needs: [inspect]
+    if: needs.inspect.outputs.version != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: python3 .github/scripts/release.py refs
+        env:
+          VERSION: ${{ needs.inspect.outputs.version }}
+
+  package:
+    needs: [inspect, refs]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: python3 .github/scripts/release.py package
+        env:
+          VERSION: ${{ needs.inspect.outputs.version }}
+
+  release:
+    needs: [inspect, package]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: python3 .github/scripts/release.py finish
+        env:
+          VERSION: ${{ needs.inspect.outputs.version }}
+          GH_TOKEN: ${{ github.token }}

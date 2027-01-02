@@ -1,0 +1,64 @@
+name: CI
+on:
+  pull_request:
+    branches: [main, 'maint/*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.0', '8.1', '8.2', '8.3', '8.4', '8.5', '8.6']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
+        with:
+          php-version: ${{ matrix.php }}
+          tools: composer:v2
+          coverage: none
+      - run: composer validate --strict --no-check-version
+      - run: find src -name '*.php' -print0 | xargs -0 -n1 php -l
+      - name: Install runtime dependencies on older PHP, include Pest on PHP 8.4+
+        run: |
+          options=()
+          if ! php -r 'exit(PHP_VERSION_ID >= 80400 ? 0 : 1);'; then options+=(--no-dev); fi
+          composer install --prefer-dist --no-interaction --no-progress "${options[@]}"
+      - run: php .github/scripts/smoke.php
+      - if: contains(fromJSON('["8.4","8.5","8.6"]'), matrix.php)
+        run: vendor/bin/pest --compact --colors=never --fail-on-empty-test-suite
+
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: python3 -B .github/scripts/test_release.py
+      - run: python3 .github/scripts/release.py inspect
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  required:
+    name: CI passed
+    needs: [test, validate]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - run: test "$TEST" = success && test "$VALIDATE" = success
+        env:
+          TEST: ${{ needs.test.result }}
+          VALIDATE: ${{ needs.validate.result }}
